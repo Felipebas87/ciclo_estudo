@@ -607,13 +607,9 @@
                     </div>
 
                     <div v-else class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-stretch">
-                        <!-- COLUNA PRINCIPAL: HERO + DONUT + ESTEIRA -->
-                        <div class="xl:col-span-9 space-y-5 flex flex-col justify-between">
-                            <!-- PAINEL PRINCIPAL DO BLOCO E DONUT -->
-                            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                             <!-- CARD HERO DO BLOCO ATUAL -->
                             <div
-                                class="lg:col-span-2 card-hero-ciclo bg-gradient-to-br from-[#253956] via-[#2b4162] to-[#344f77] text-white rounded-3xl p-4 sm:p-5 shadow-xl relative overflow-hidden flex flex-col justify-between border border-[#4c6f9f]">
+                                class="xl:col-span-6 xl:col-start-1 xl:row-start-1 card-hero-ciclo bg-gradient-to-br from-[#253956] via-[#2b4162] to-[#344f77] text-white rounded-3xl p-4 sm:p-5 shadow-xl relative overflow-hidden flex flex-col justify-between border border-[#4c6f9f]">
                                 <div>
                                     <!-- BARRA DE METADADOS SUPERIOR -->
                                     <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -871,7 +867,7 @@
                                                             </button>
                                                         </div>
                                                     </div>
-                                                    <div class="text-xs sm:text-[13px] font-semibold text-slate-800 dark:text-[#F8FAFC] whitespace-pre-line leading-relaxed bg-white/80 dark:bg-[#0E1622]/85 rounded-xl p-2.5 sm:p-3 border border-amber-200/70 dark:border-amber-500/25">
+                                                    <div class="text-xs sm:text-[13px] font-semibold text-slate-800 dark:text-[#F8FAFC] whitespace-pre-line leading-relaxed bg-white/80 dark:bg-[#0E1622]/85 rounded-xl p-2.5 sm:p-3 border border-amber-200/70 dark:border-amber-500/25 max-h-28 overflow-y-auto">
                                                         {{ observacaoBlocoAtualCiclo.ultima_observacao }}
                                                     </div>
                                                 </div>
@@ -941,30 +937,35 @@
                             </div>
 
                             <!-- RESUMO DO CICLO & GRÁFICO DONUT -->
-                            <div class="card-saas-container bg-white dark:bg-gradient-to-br dark:from-[#253956] dark:via-[#2b4162] dark:to-[#344f77] rounded-3xl border border-slate-200 dark:border-[#4C6F9F] p-3.5 sm:p-4 flex flex-col justify-between shadow-xs dark:shadow-2xl">
-                                <div>
-                                    <h3 class="font-bold text-slate-900 dark:text-[#F8FAFC] text-sm sm:text-base mb-1 text-center truncate"
-                                        :title="blocoAtual ? blocoAtual.disciplina.nome : 'Progresso do Ciclo'">
-                                        {{ blocoAtual ? blocoAtual.disciplina.nome : 'Progresso do Ciclo' }}
-                                    </h3>
+                            <div class="xl:col-span-3 xl:col-start-7 xl:row-start-1 card-saas-container bg-white dark:bg-gradient-to-br dark:from-[#253956] dark:via-[#2b4162] dark:to-[#344f77] rounded-3xl border border-slate-200 dark:border-[#4C6F9F] p-3.5 sm:p-4 flex flex-col shadow-xs dark:shadow-2xl">
+                                <h3 class="font-bold text-slate-900 dark:text-[#F8FAFC] text-sm sm:text-base mb-1 text-center truncate"
+                                    :title="blocoAtual ? blocoAtual.disciplina.nome : 'Progresso do Ciclo'">
+                                    {{ blocoAtual ? blocoAtual.disciplina.nome : 'Progresso do Ciclo' }}
+                                </h3>
 
+                                <div class="flex-1 flex items-center justify-center py-2">
                                     <div
-                                        class="relative w-full max-w-[250px] sm:max-w-[270px] mx-auto my-1 flex items-center justify-center aspect-square">
+                                        :class="(proximoTopicoBlocoAtual && observacaoBlocoAtualCiclo) ? 'max-w-[300px] sm:max-w-[340px] xl:max-w-[360px]' : 'max-w-[250px] sm:max-w-[270px]'"
+                                        class="relative w-full mx-auto flex items-center justify-center aspect-square transition-all duration-300">
                                         <canvas id="chartCicloDonut"></canvas>
                                         <div
                                             class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
                                             <span
-                                                class="text-[9.5px] text-slate-400 dark:text-[#CBD5E1] font-bold uppercase tracking-widest">Estudado</span>
+                                                :class="(proximoTopicoBlocoAtual && observacaoBlocoAtualCiclo) ? 'text-[10.5px]' : 'text-[9.5px]'"
+                                                class="text-slate-400 dark:text-[#CBD5E1] font-bold uppercase tracking-widest">Estudado</span>
                                             <span
-                                                class="text-base font-black text-slate-900 dark:text-[#F8FAFC] leading-tight font-mono-timer my-0.5">{{
+                                                :class="(proximoTopicoBlocoAtual && observacaoBlocoAtualCiclo) ? 'text-xl' : 'text-base'"
+                                                class="font-black text-slate-900 dark:text-[#F8FAFC] leading-tight font-mono-timer my-0.5">{{
                                                 getTempoEstudadoCicloAtual() }}</span>
-                                            <span class="text-[10px] text-slate-500 dark:text-[#CBD5E1] font-semibold">Meta: {{
+                                            <span
+                                                :class="(proximoTopicoBlocoAtual && observacaoBlocoAtualCiclo) ? 'text-xs' : 'text-[10px]'"
+                                                class="text-slate-500 dark:text-[#CBD5E1] font-semibold">Meta: {{
                                                 cicloAtivo.carga_horaria_semanal }}h</span>
                                         </div>
                                     </div>
                                 </div>
 
-                                <div class="space-y-1.5 pt-1">
+                                <div class="space-y-1.5 pt-2">
                                     <div
                                         class="card-subcard flex justify-between px-3 py-1.5 bg-slate-50 dark:bg-[#162335] rounded-lg items-center border border-slate-100 dark:border-[#3D5A82]">
                                         <span class="text-[11px] text-slate-500 dark:text-[#CBD5E1] font-semibold">Voltas Concluídas</span>
@@ -1004,10 +1005,10 @@
                                     </div>
                                 </div>
                             </div>
-                        </div>
 
                         <!-- ESTEIRA ROTATIVA DE BLOCOS -->
-                        <div class="card-saas-container bg-white dark:bg-gradient-to-br dark:from-[#253956] dark:via-[#2b4162] dark:to-[#344f77] rounded-3xl border border-slate-200 dark:border-[#4C6F9F] p-5 sm:p-6 shadow-xs dark:shadow-2xl overflow-hidden">
+                        <div :class="(proximoTopicoBlocoAtual && observacaoBlocoAtualCiclo) ? 'xl:col-span-12 xl:row-start-2' : 'xl:col-span-9 xl:col-start-1 xl:row-start-2'"
+                            class="card-saas-container bg-white dark:bg-gradient-to-br dark:from-[#253956] dark:via-[#2b4162] dark:to-[#344f77] rounded-3xl border border-slate-200 dark:border-[#4C6F9F] p-5 sm:p-6 shadow-xs dark:shadow-2xl overflow-hidden">
                             <div class="flex items-center justify-between gap-2 mb-3">
                                 <h3 class="font-bold text-slate-900 dark:text-[#F8FAFC] text-base sm:text-lg">Esteira Sequencial de Estudos</h3>
                                 <span class="text-xs font-bold text-slate-400 dark:text-[#CBD5E1] hidden sm:inline">
@@ -1109,11 +1110,11 @@
                                 </div>
                             </div>
                         </div>
-                    </div>
 
                     <!-- COLUNA LATERAL DIREITA: PAINEL DA PROVA / CONCURSO ALVO -->
-                        <div class="xl:col-span-3 flex flex-col">
-                            <div class="card-saas-container card-painel-prova bg-white dark:bg-gradient-to-br dark:from-[#253956] dark:via-[#2b4162] dark:to-[#344f77] rounded-3xl border border-slate-200 dark:border-[#4C6F9F] p-3.5 sm:p-4 shadow-xs dark:shadow-2xl flex-1 flex flex-col justify-between space-y-2.5">
+                        <div :class="(proximoTopicoBlocoAtual && observacaoBlocoAtualCiclo) ? 'xl:col-span-3 xl:col-start-10 xl:row-start-1' : 'xl:col-span-3 xl:col-start-10 xl:row-start-1 xl:row-span-2'"
+                            class="flex flex-col">
+                            <div class="card-saas-container card-painel-prova bg-white dark:bg-gradient-to-br dark:from-[#253956] dark:via-[#2b4162] dark:to-[#344f77] rounded-3xl border border-slate-200 dark:border-[#4C6F9F] p-3.5 sm:p-4 shadow-xs dark:shadow-2xl flex-1 flex flex-col gap-3">
                                 
                                 <!-- HEADER DO PAINEL -->
                                 <div>
@@ -1296,7 +1297,7 @@
 
                                 <!-- BOTÃO INSIGHTS DE IA (COACH DE ESTUDOS) -->
                                 <button @click="abrirModalInsightsIA()"
-                                    class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-amber-500/15 via-amber-500/10 to-indigo-500/15 hover:from-amber-500/25 hover:via-amber-500/15 hover:to-indigo-500/25 text-slate-800 dark:text-[#F8FAFC] font-bold text-xs border border-amber-500/30 dark:border-amber-400/35 shadow-xs hover:shadow-md transition-all flex items-center justify-between active:scale-98 group cursor-pointer"
+                                    class="mt-auto w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-amber-500/15 via-amber-500/10 to-indigo-500/15 hover:from-amber-500/25 hover:via-amber-500/15 hover:to-indigo-500/25 text-slate-800 dark:text-[#F8FAFC] font-bold text-xs border border-amber-500/30 dark:border-amber-400/35 shadow-xs hover:shadow-md transition-all flex items-center justify-between active:scale-98 group cursor-pointer"
                                     title="Abrir diagnóstico inteligente e orientações do Coach de IA">
                                     <div class="flex items-center gap-2">
                                         <span class="w-6 h-6 rounded-lg bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center text-xs group-hover:scale-110 transition-transform">
