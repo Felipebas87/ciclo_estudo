@@ -6,6 +6,7 @@ from app.services.dashboard_service import (
     get_calendario_estudos,
     get_edital_verticalizado
 )
+from app.services.historico_preparacoes_service import get_historico_preparacoes_global
 
 from app.models.sessao import SessaoEstudo
 from app.models.disciplina import Disciplina
@@ -97,3 +98,8 @@ def calendario_estudos(edital_id: int = Query(...), dias: int = Query(30), db: S
 @router.get("/edital-verticalizado")
 def edital_verticalizado(edital_id: int = Query(...), db: Session = Depends(get_db)):
     return get_edital_verticalizado(db, edital_id)
+
+
+@router.get("/historico-preparacoes")
+def historico_preparacoes_global(db: Session = Depends(get_db)):
+    return get_historico_preparacoes_global(db)

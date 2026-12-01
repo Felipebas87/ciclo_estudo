@@ -61,6 +61,8 @@ const app = createApp({
                 setTimeout(renderGraficosMapaAprovacao, 100);
             } else if (abaAtiva.value === 'revisoes') {
                 setTimeout(renderGraficosRevisoes, 100);
+            } else if (abaAtiva.value === 'historico_preparacoes') {
+                setTimeout(renderGraficosHistoricoPreparacoes, 100);
             }
         };
 
@@ -78,6 +80,8 @@ const app = createApp({
                 abrirRoteiroEstudo();
             } else if (aba === 'revisoes') {
                 abrirCentralRevisoes();
+            } else if (aba === 'historico_preparacoes') {
+                abrirHistoricoPreparacoes();
             } else {
                 abaAtiva.value = aba;
             }
@@ -4126,6 +4130,217 @@ const app = createApp({
             setTimeout(renderCharts, 100);
         };
 
+        // ==========================================
+        // HISTÓRICO DE PREPARAÇÕES (VISÃO GLOBAL)
+        // ==========================================
+        const historicoPreparacoesData = ref(null);
+        const carregandoHistoricoPreparacoes = ref(false);
+        const filtroStatusHistoricoPrep = ref('todas'); // 'todas' | 'ativas' | 'encerradas'
+        const ordenacaoHistoricoPrep = ref('score'); // 'score' | 'aproveitamento' | 'edital_visto' | 'horas' | 'questoes' | 'dias'
+        const buscaDisciplinaHistorico = ref('');
+        const filtroDesempenhoDiscHistorico = ref('todas');
+
+        let chartHistEvolucaoMensalInst = null;
+        let chartHistComparativoPrepsInst = null;
+        let chartHistDiaSemanaInst = null;
+
+        const formatarDataBR = (isoStr) => {
+            if (!isoStr) return '-';
+            const partes = String(isoStr).split('T')[0].split('-');
+            if (partes.length !== 3) return isoStr;
+            return `${partes[2]}/${partes[1]}/${partes[0]}`;
+        };
+
+        const preparacoesHistoricoFiltradas = computed(() => {
+            const lista = historicoPreparacoesData.value?.preparacoes || [];
+            const filtradas = lista.filter((p) => {
+                if (filtroStatusHistoricoPrep.value === 'ativas') return !p.encerrado;
+                if (filtroStatusHistoricoPrep.value === 'encerradas') return !!p.encerrado;
+                return true;
+            });
+            const copia = [...filtradas];
+            copia.sort((a, b) => {
+                switch (ordenacaoHistoricoPrep.value) {
+                    case 'aproveitamento':
+                        return (b.aproveitamento_perc - a.aproveitamento_perc) || (b.total_questoes - a.total_questoes);
+                    case 'edital_visto':
+                        return (b.edital_visto_perc - a.edital_visto_perc) || (b.topicos_concluidos - a.topicos_concluidos);
+                    case 'horas':
+                        return b.horas_estudadas - a.horas_estudadas;
+                    case 'questoes':
+                        return b.total_questoes - a.total_questoes;
+                    case 'dias':
+                        return b.dias_estudados - a.dias_estudados;
+                    case 'score':
+                    default:
+                        return (b.score_preparacao - a.score_preparacao) || (b.aproveitamento_perc - a.aproveitamento_perc);
+                }
+            });
+            return copia;
+        });
+
+        const disciplinasHistoricoFiltradas = computed(() => {
+            const lista = historicoPreparacoesData.value?.disciplinas_globais || [];
+            const termo = (buscaDisciplinaHistorico.value || '').trim().toLowerCase();
+            return lista.filter((d) => {
+                if (filtroDesempenhoDiscHistorico.value !== 'todas' && d.status_desempenho !== filtroDesempenhoDiscHistorico.value) {
+                    return false;
+                }
+                if (termo && !d.nome.toLowerCase().includes(termo)) {
+                    return false;
+                }
+                return true;
+            });
+        });
+
+        const renderGraficosHistoricoPreparacoes = () => {
+            if (typeof Chart === 'undefined' || !historicoPreparacoesData.value) return;
+            const isDark = tema.value === 'dark';
+            const gridColor = isDark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(15, 23, 42, 0.08)';
+            const tickColor = isDark ? '#94A3B8' : '#475569';
+
+            // 1. Evolução Mensal Global (Horas + % Aproveitamento)
+            const ctxMensal = document.getElementById('chartHistEvolucaoMensal');
+            if (ctxMensal) {
+                if (chartHistEvolucaoMensalInst) chartHistEvolucaoMensalInst.destroy();
+                const serie = historicoPreparacoesData.value.evolucao_mensal || [];
+                chartHistEvolucaoMensalInst = new Chart(ctxMensal, {
+                    type: 'bar',
+                    data: {
+                        labels: serie.map(m => m.label),
+                        datasets: [
+                            {
+                                type: 'bar',
+                                label: 'Horas Estudadas',
+                                data: serie.map(m => m.horas),
+                                backgroundColor: isDark ? 'rgba(56, 189, 248, 0.55)' : 'rgba(37, 99, 235, 0.65)',
+                                borderRadius: 6,
+                                yAxisID: 'y'
+                            },
+                            {
+                                type: 'line',
+                                label: 'Aproveitamento (%)',
+                                data: serie.map(m => m.aproveitamento_perc),
+                                borderColor: '#10b981',
+                                backgroundColor: 'rgba(16, 185, 129, 0.15)',
+                                tension: 0.35,
+                                pointRadius: 4,
+                                yAxisID: 'y1'
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { labels: { color: tickColor, font: { size: 11 } } } },
+                        scales: {
+                            x: { ticks: { color: tickColor }, grid: { display: false } },
+                            y: { position: 'left', beginAtZero: true, ticks: { color: tickColor }, grid: { color: gridColor } },
+                            y1: { position: 'right', min: 0, max: 100, ticks: { color: tickColor, callback: (v) => v + '%' }, grid: { display: false } }
+                        }
+                    }
+                });
+            }
+
+            // 2. Comparativo entre Preparações (Aproveitamento % vs Edital Visto %)
+            const ctxPreps = document.getElementById('chartHistComparativoPreps');
+            if (ctxPreps) {
+                if (chartHistComparativoPrepsInst) chartHistComparativoPrepsInst.destroy();
+                const preps = (historicoPreparacoesData.value.ranking_preparacoes || []).slice(0, 8);
+                chartHistComparativoPrepsInst = new Chart(ctxPreps, {
+                    type: 'bar',
+                    data: {
+                        labels: preps.map(p => p.nome.length > 18 ? p.nome.slice(0, 18) + '…' : p.nome),
+                        datasets: [
+                            {
+                                label: 'Aproveitamento (%)',
+                                data: preps.map(p => p.aproveitamento_perc),
+                                backgroundColor: isDark ? 'rgba(52, 211, 153, 0.75)' : 'rgba(16, 185, 129, 0.8)',
+                                borderRadius: 6
+                            },
+                            {
+                                label: 'Edital Visto (%)',
+                                data: preps.map(p => p.edital_visto_perc),
+                                backgroundColor: isDark ? 'rgba(129, 140, 248, 0.75)' : 'rgba(99, 102, 241, 0.8)',
+                                borderRadius: 6
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { labels: { color: tickColor, font: { size: 11 } } } },
+                        scales: {
+                            x: { ticks: { color: tickColor }, grid: { display: false } },
+                            y: { min: 0, max: 100, ticks: { color: tickColor, callback: (v) => v + '%' }, grid: { color: gridColor } }
+                        }
+                    }
+                });
+            }
+
+            // 3. Rendimento por Dia da Semana
+            const ctxSemana = document.getElementById('chartHistDiaSemana');
+            if (ctxSemana) {
+                if (chartHistDiaSemanaInst) chartHistDiaSemanaInst.destroy();
+                const dias = historicoPreparacoesData.value.distribuicao_dia_semana || [];
+                chartHistDiaSemanaInst = new Chart(ctxSemana, {
+                    type: 'bar',
+                    data: {
+                        labels: dias.map(d => d.dia_label),
+                        datasets: [
+                            {
+                                type: 'bar',
+                                label: 'Horas',
+                                data: dias.map(d => d.horas),
+                                backgroundColor: isDark ? 'rgba(251, 191, 36, 0.65)' : 'rgba(245, 158, 11, 0.75)',
+                                borderRadius: 6,
+                                yAxisID: 'y'
+                            },
+                            {
+                                type: 'line',
+                                label: 'Aproveitamento (%)',
+                                data: dias.map(d => d.aproveitamento_perc),
+                                borderColor: '#38bdf8',
+                                tension: 0.35,
+                                pointRadius: 4,
+                                yAxisID: 'y1'
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { labels: { color: tickColor, font: { size: 11 } } } },
+                        scales: {
+                            x: { ticks: { color: tickColor }, grid: { display: false } },
+                            y: { position: 'left', beginAtZero: true, ticks: { color: tickColor }, grid: { color: gridColor } },
+                            y1: { position: 'right', min: 0, max: 100, ticks: { color: tickColor, callback: (v) => v + '%' }, grid: { display: false } }
+                        }
+                    }
+                });
+            }
+        };
+
+        const carregarHistoricoPreparacoes = async () => {
+            carregandoHistoricoPreparacoes.value = true;
+            try {
+                const resp = await fetch('/api/dashboard/historico-preparacoes');
+                if (!resp.ok) throw new Error('Falha ao carregar histórico global de preparações');
+                historicoPreparacoesData.value = await resp.json();
+                nextTick(() => setTimeout(renderGraficosHistoricoPreparacoes, 80));
+            } catch (err) {
+                console.error(err);
+                mostrarAlerta('Erro ao carregar o Histórico de Preparações.', 'erro');
+            } finally {
+                carregandoHistoricoPreparacoes.value = false;
+            }
+        };
+
+        const abrirHistoricoPreparacoes = async () => {
+            abaAtiva.value = 'historico_preparacoes';
+            await carregarHistoricoPreparacoes();
+        };
+
         function scrollToHojeHeatmap() {
             nextTick(() => {
                 const container = document.getElementById('heatmap-container');
@@ -7386,7 +7601,21 @@ const app = createApp({
             ajustarQuantidadeDisciplinasConfigCiclo,
             adicionarAlternanciaConfigCiclo,
             removerAlternanciaConfigCiclo,
-            salvarConfiguracaoCiclo
+            salvarConfiguracaoCiclo,
+
+            // Histórico de Preparações (Global)
+            historicoPreparacoesData,
+            carregandoHistoricoPreparacoes,
+            filtroStatusHistoricoPrep,
+            ordenacaoHistoricoPrep,
+            buscaDisciplinaHistorico,
+            filtroDesempenhoDiscHistorico,
+            preparacoesHistoricoFiltradas,
+            disciplinasHistoricoFiltradas,
+            formatarDataBR,
+            carregarHistoricoPreparacoes,
+            abrirHistoricoPreparacoes,
+            renderGraficosHistoricoPreparacoes
         };
     }
 });

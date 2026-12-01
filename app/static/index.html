@@ -482,6 +482,14 @@
                             <i class="fa-solid fa-trophy text-base w-5 text-center" :class="abaAtiva === 'resultados' ? 'text-white' : 'text-indigo-400 dark:text-[#C4B5FD]'"></i>
                             <span class="flex-1 text-left">Resultados &amp; Raio-X</span>
                         </button>
+
+                        <!-- 10. Histórico de Preparações (Global) -->
+                        <button @click="navegarPara('historico_preparacoes')"
+                            :class="abaAtiva === 'historico_preparacoes' ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/25 font-bold' : 'text-slate-600 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-[#F1F5F9] hover:bg-slate-100/80 dark:hover:bg-[#1B2638] font-semibold'"
+                            class="w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm transition-all duration-150">
+                            <i class="fa-solid fa-clock-rotate-left text-base w-5 text-center" :class="abaAtiva === 'historico_preparacoes' ? 'text-white' : 'text-amber-500 dark:text-[#FCD34D]'"></i>
+                            <span class="flex-1 text-left">Histórico de Preparações</span>
+                        </button>
                     </nav>
                 </div>
 
@@ -533,10 +541,10 @@
                         
                         <div>
                             <h2 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-[#F1F5F9] capitalize leading-tight truncate">
-                                {{ abaAtiva === 'ciclo' ? 'Ciclo de Estudos' : (abaAtiva === 'roteiro_estudo' ? 'Roteiro de Estudo' : (abaAtiva === 'editais' ? 'Editais & Matérias' : (abaAtiva === 'verticalizado' ? 'Edital Verticalizado' : (abaAtiva === 'diario' ? 'Diário de Sessões' : (abaAtiva === 'revisoes' ? 'Central de Revisões & Memorização Espaçada' : (abaAtiva === 'dashboard' ? 'Performance & Dashboard' : (abaAtiva === 'heatmap' ? 'Constância de Estudos' : (abaAtiva === 'mapa_aprovacao' ? 'Mapa da Aprovação' : (abaAtiva === 'gestao_temporal' ? 'Gestão Temporal (Projeto da Aprovação)' : 'Resultados & Raio-X'))))))))) }}
+                                {{ abaAtiva === 'ciclo' ? 'Ciclo de Estudos' : (abaAtiva === 'roteiro_estudo' ? 'Roteiro de Estudo' : (abaAtiva === 'editais' ? 'Editais & Matérias' : (abaAtiva === 'verticalizado' ? 'Edital Verticalizado' : (abaAtiva === 'diario' ? 'Diário de Sessões' : (abaAtiva === 'revisoes' ? 'Central de Revisões & Memorização Espaçada' : (abaAtiva === 'dashboard' ? 'Performance & Dashboard' : (abaAtiva === 'heatmap' ? 'Constância de Estudos' : (abaAtiva === 'mapa_aprovacao' ? 'Mapa da Aprovação' : (abaAtiva === 'gestao_temporal' ? 'Gestão Temporal (Projeto da Aprovação)' : (abaAtiva === 'historico_preparacoes' ? 'Histórico de Preparações (Global)' : 'Resultados & Raio-X')))))))))) }}
                             </h2>
                             <p class="text-[11px] text-slate-400 dark:text-[#94A3B8] hidden sm:block">
-                                {{ abaAtiva === 'ciclo' ? 'Acompanhe a esteira de matérias e cronometre sua sessão' : (abaAtiva === 'roteiro_estudo' ? 'Missões diárias sincronizadas com o Ciclo, calendário visual e projeção do edital verticalizado até a prova' : (abaAtiva === 'editais' ? 'Gerencie disciplinas, pesos e cargas horárias' : (abaAtiva === 'verticalizado' ? 'Controle de tópicos estudados e revisões' : (abaAtiva === 'diario' ? 'Histórico completo de sessões cumpridas' : (abaAtiva === 'revisoes' ? 'Sequência inteligente do Anki, diagnóstico de pior rendimento nos ciclos, curva de Ebbinghaus e técnicas de memorização' : (abaAtiva === 'dashboard' ? 'Métricas de horas e aproveitamento geral' : (abaAtiva === 'heatmap' ? 'Visualização da frequência diária' : (abaAtiva === 'mapa_aprovacao' ? 'Nota estimada na prova com margem de incerteza, pesos das disciplinas e critérios eliminatórios' : (abaAtiva === 'gestao_temporal' ? 'Gerenciamento de projeto até a prova: ritmo semanal do edital, fase de revisão e simulados' : 'Comparativos com nota de corte e estatísticas'))))))))) }}
+                                {{ abaAtiva === 'ciclo' ? 'Acompanhe a esteira de matérias e cronometre sua sessão' : (abaAtiva === 'roteiro_estudo' ? 'Missões diárias sincronizadas com o Ciclo, calendário visual e projeção do edital verticalizado até a prova' : (abaAtiva === 'editais' ? 'Gerencie disciplinas, pesos e cargas horárias' : (abaAtiva === 'verticalizado' ? 'Controle de tópicos estudados e revisões' : (abaAtiva === 'diario' ? 'Histórico completo de sessões cumpridas' : (abaAtiva === 'revisoes' ? 'Sequência inteligente do Anki, diagnóstico de pior rendimento nos ciclos, curva de Ebbinghaus e técnicas de memorização' : (abaAtiva === 'dashboard' ? 'Métricas de horas e aproveitamento geral' : (abaAtiva === 'heatmap' ? 'Visualização da frequência diária' : (abaAtiva === 'mapa_aprovacao' ? 'Nota estimada na prova com margem de incerteza, pesos das disciplinas e critérios eliminatórios' : (abaAtiva === 'gestao_temporal' ? 'Gerenciamento de projeto até a prova: ritmo semanal do edital, fase de revisão e simulados' : (abaAtiva === 'historico_preparacoes' ? 'Visão global consolidada de todas as preparações, questões, aproveitamento, cobertura de editais e ranking de disciplinas' : 'Comparativos com nota de corte e estatísticas')))))))))) }}
                             </p>
                         </div>
                     </div>
@@ -3901,6 +3909,490 @@
                             <div class="h-56 relative"><canvas id="chartDisciplinas"></canvas></div>
                         </div>
                     </div>
+                </div>
+
+                <!-- ========================================== -->
+                <!-- ABA 10: HISTÓRICO DE PREPARAÇÕES (GLOBAL)  -->
+                <!-- ========================================== -->
+                <div v-if="abaAtiva === 'historico_preparacoes'" class="space-y-6">
+                    <!-- Banner Superior Global -->
+                    <div class="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 dark:from-[#141D2E] dark:via-[#1A2742] dark:to-[#141D2E] rounded-3xl border border-slate-800 dark:border-[#24324A] p-6 text-white shadow-lg flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                        <div>
+                            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/30 text-amber-300 text-[11px] font-extrabold uppercase tracking-wider mb-2">
+                                <i class="fa-solid fa-globe"></i> Visão Global Consolidada
+                            </div>
+                            <h3 class="text-xl sm:text-2xl font-black tracking-tight">Histórico Completo de Preparações</h3>
+                            <p class="text-xs sm:text-sm text-slate-300 mt-1">
+                                Estatísticas acumuladas de todas as suas preparações (ativas e encerradas), evolução de questões, cobertura dos editais e ranking global de disciplinas.
+                            </p>
+                            <div v-if="historicoPreparacoesData?.resumo_global?.primeira_data_estudo" class="mt-2.5 flex flex-wrap items-center gap-3 text-[11px] text-slate-300 font-semibold">
+                                <span><i class="fa-regular fa-calendar mr-1 text-cyan-400"></i> Jornada: {{ formatarDataBR(historicoPreparacoesData.resumo_global.primeira_data_estudo) }} até {{ formatarDataBR(historicoPreparacoesData.resumo_global.ultima_data_estudo) }}</span>
+                                <span>•</span>
+                                <span><i class="fa-solid fa-layer-group mr-1 text-amber-400"></i> {{ historicoPreparacoesData.resumo_global.total_disciplinas_unicas }} disciplinas únicas</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 self-start md:self-center">
+                            <button @click="carregarHistoricoPreparacoes()" :disabled="carregandoHistoricoPreparacoes"
+                                class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs font-bold transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50">
+                                <i class="fa-solid fa-rotate" :class="carregandoHistoricoPreparacoes ? 'fa-spin' : ''"></i>
+                                <span>Atualizar Dados</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Estado de Carregamento -->
+                    <div v-if="carregandoHistoricoPreparacoes && !historicoPreparacoesData"
+                        class="bg-white dark:bg-[#141D2E] rounded-3xl border border-slate-200 dark:border-[#24324A] p-12 text-center">
+                        <i class="fa-solid fa-spinner fa-spin text-3xl text-blue-500 mb-3"></i>
+                        <p class="text-sm font-bold text-slate-600 dark:text-[#94A3B8]">Consolidando estatísticas globais de todas as preparações...</p>
+                    </div>
+
+                    <template v-else-if="historicoPreparacoesData">
+                        <!-- GRID DE KPIs GLOBAIS (8 CARDS) -->
+                        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                            <!-- 1. Horas Líquidas -->
+                            <div class="relative bg-white dark:bg-[#141D2E] rounded-2xl border border-slate-200 dark:border-[#24324A] p-5 shadow-xs">
+                                <span class="kpi-help kpi-help-right kpi-help-corner" tabindex="0">?<span class="kpi-help-box"><strong>Horas Líquidas Globais:</strong> soma total de todo o tempo estudado em todas as preparações cadastradas.<span class="kpi-meta">Média por dia estudado exibida abaixo.</span></span></span>
+                                <div class="text-[11px] text-slate-500 dark:text-[#94A3B8] font-bold uppercase tracking-wider mb-1 pr-6">Horas Líquidas Globais</div>
+                                <div class="text-2xl sm:text-3xl font-black text-blue-600 dark:text-[#7DD3FC]">{{ formatarHorasDecimais(historicoPreparacoesData.resumo_global.horas_liquidas_totais) }}</div>
+                                <div class="text-[11px] text-slate-500 dark:text-[#94A3B8] mt-1 font-semibold">
+                                    Média: {{ formatarHorasDecimais(historicoPreparacoesData.resumo_global.media_horas_por_dia_estudado) }}/dia estudado
+                                </div>
+                            </div>
+
+                            <!-- 2. Dias Estudados & Streaks -->
+                            <div class="relative bg-white dark:bg-[#141D2E] rounded-2xl border border-slate-200 dark:border-[#24324A] p-5 shadow-xs">
+                                <span class="kpi-help kpi-help-right kpi-help-corner" tabindex="0">?<span class="kpi-help-box"><strong>Dias Estudados (Únicos):</strong> total de datas distintas em que você registrou estudo somando todas as preparações.<span class="kpi-meta">Inclui sequência atual e maior sequência histórica global.</span></span></span>
+                                <div class="text-[11px] text-slate-500 dark:text-[#94A3B8] font-bold uppercase tracking-wider mb-1 pr-6">Dias Estudados</div>
+                                <div class="text-2xl sm:text-3xl font-black text-teal-600 dark:text-[#5EEAD4]">{{ historicoPreparacoesData.resumo_global.dias_estudados_unicos }}</div>
+                                <div class="text-[11px] text-slate-500 dark:text-[#94A3B8] mt-1 font-semibold">
+                                    🔥 Atual: {{ historicoPreparacoesData.resumo_global.streak_atual_global }}d · Recorde: {{ historicoPreparacoesData.resumo_global.maior_streak_global }}d
+                                </div>
+                            </div>
+
+                            <!-- 3. Questões Resolvidas -->
+                            <div class="relative bg-white dark:bg-[#141D2E] rounded-2xl border border-slate-200 dark:border-[#24324A] p-5 shadow-xs">
+                                <span class="kpi-help kpi-help-right kpi-help-corner" tabindex="0">?<span class="kpi-help-box"><strong>Questões Globais:</strong> volume acumulado de todas as questões resolvidas em todas as preparações.<span class="kpi-meta">Acompanhe a média por dia estudado para medir ritmo.</span></span></span>
+                                <div class="text-[11px] text-slate-500 dark:text-[#94A3B8] font-bold uppercase tracking-wider mb-1 pr-6">Questões Resolvidas</div>
+                                <div class="text-2xl sm:text-3xl font-black text-slate-800 dark:text-[#F1F5F9]">{{ historicoPreparacoesData.resumo_global.total_questoes.toLocaleString('pt-BR') }}</div>
+                                <div class="text-[11px] text-slate-500 dark:text-[#94A3B8] mt-1 font-semibold">
+                                    Média: {{ historicoPreparacoesData.resumo_global.media_questoes_por_dia_estudado }} q/dia estudado
+                                </div>
+                            </div>
+
+                            <!-- 4. Aproveitamento Global -->
+                            <div class="relative bg-white dark:bg-[#141D2E] rounded-2xl border border-slate-200 dark:border-[#24324A] p-5 shadow-xs">
+                                <span class="kpi-help kpi-help-right kpi-help-corner" tabindex="0">?<span class="kpi-help-box"><strong>Aproveitamento Global:</strong> percentual total de acertos considerando todas as questões resolvidas na sua trajetória.<span class="kpi-meta">Meta competitiva: ≥ 80% global.</span></span></span>
+                                <div class="text-[11px] text-slate-500 dark:text-[#94A3B8] font-bold uppercase tracking-wider mb-1 pr-6">Aproveitamento Global</div>
+                                <div class="text-2xl sm:text-3xl font-black" :class="badgeTextTaxa(historicoPreparacoesData.resumo_global.aproveitamento_global)">
+                                    {{ historicoPreparacoesData.resumo_global.aproveitamento_global }}%
+                                </div>
+                                <div class="text-[11px] text-slate-500 dark:text-[#94A3B8] mt-1 font-semibold">
+                                    <span class="text-emerald-600 dark:text-emerald-400">{{ historicoPreparacoesData.resumo_global.total_acertos }} acertos</span> · <span class="text-rose-500 dark:text-rose-400">{{ historicoPreparacoesData.resumo_global.total_erros }} erros</span>
+                                </div>
+                            </div>
+
+                            <!-- 5. Sessões Concluídas -->
+                            <div class="relative bg-white dark:bg-[#141D2E] rounded-2xl border border-slate-200 dark:border-[#24324A] p-5 shadow-xs">
+                                <div class="text-[11px] text-slate-500 dark:text-[#94A3B8] font-bold uppercase tracking-wider mb-1">Sessões Concluídas</div>
+                                <div class="text-2xl sm:text-3xl font-black text-indigo-600 dark:text-[#C4B5FD]">{{ historicoPreparacoesData.resumo_global.total_sessoes }}</div>
+                                <div class="text-[11px] text-slate-500 dark:text-[#94A3B8] mt-1 font-semibold">
+                                    Duração média: {{ historicoPreparacoesData.resumo_global.media_minutos_por_sessao }} min/sessão
+                                </div>
+                            </div>
+
+                            <!-- 6. % Médio Editais Vistos -->
+                            <div class="relative bg-white dark:bg-[#141D2E] rounded-2xl border border-slate-200 dark:border-[#24324A] p-5 shadow-xs">
+                                <span class="kpi-help kpi-help-right kpi-help-corner" tabindex="0">?<span class="kpi-help-box"><strong>% Médio de Editais Vistos:</strong> média da cobertura de tópicos concluídos entre os editais cadastrados.<span class="kpi-meta">Abaixo: total de tópicos concluídos sobre o total global.</span></span></span>
+                                <div class="text-[11px] text-slate-500 dark:text-[#94A3B8] font-bold uppercase tracking-wider mb-1 pr-6">Média Editais Vistos</div>
+                                <div class="text-2xl sm:text-3xl font-black text-emerald-600 dark:text-[#6EE7B7]">{{ historicoPreparacoesData.resumo_global.cobertura_media_editais_perc }}%</div>
+                                <div class="text-[11px] text-slate-500 dark:text-[#94A3B8] mt-1 font-semibold">
+                                    {{ historicoPreparacoesData.resumo_global.topicos_concluidos_globais }}/{{ historicoPreparacoesData.resumo_global.total_topicos_globais }} tópicos ({{ historicoPreparacoesData.resumo_global.cobertura_ponderada_global_perc }}%)
+                                </div>
+                            </div>
+
+                            <!-- 7. Preparações -->
+                            <div class="relative bg-white dark:bg-[#141D2E] rounded-2xl border border-slate-200 dark:border-[#24324A] p-5 shadow-xs">
+                                <div class="text-[11px] text-slate-500 dark:text-[#94A3B8] font-bold uppercase tracking-wider mb-1">Preparações</div>
+                                <div class="text-2xl sm:text-3xl font-black text-amber-600 dark:text-[#FCD34D]">{{ historicoPreparacoesData.resumo_global.total_preparacoes }}</div>
+                                <div class="text-[11px] text-slate-500 dark:text-[#94A3B8] mt-1 font-semibold">
+                                    {{ historicoPreparacoesData.resumo_global.preparacoes_ativas }} ativa(s) · {{ historicoPreparacoesData.resumo_global.preparacoes_encerradas }} encerrada(s)
+                                </div>
+                            </div>
+
+                            <!-- 8. Aprovações / Disciplinas -->
+                            <div class="relative bg-white dark:bg-[#141D2E] rounded-2xl border border-slate-200 dark:border-[#24324A] p-5 shadow-xs">
+                                <div class="text-[11px] text-slate-500 dark:text-[#94A3B8] font-bold uppercase tracking-wider mb-1">Aprovações Oficiais</div>
+                                <div class="text-2xl sm:text-3xl font-black text-purple-600 dark:text-[#C4B5FD]">{{ historicoPreparacoesData.resumo_global.total_aprovacoes }}</div>
+                                <div class="text-[11px] text-slate-500 dark:text-[#94A3B8] mt-1 font-semibold">
+                                    {{ historicoPreparacoesData.resumo_global.total_disciplinas_unicas }} disciplinas no histórico
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- DESTAQUES & RECORDES (MELHORES PREPARAÇÕES) -->
+                        <div class="bg-white dark:bg-[#141D2E] rounded-3xl border border-slate-200 dark:border-[#24324A] p-6 shadow-xs">
+                            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-5">
+                                <div>
+                                    <h4 class="font-extrabold text-slate-900 dark:text-[#F1F5F9] text-lg flex items-center gap-2">
+                                        <i class="fa-solid fa-crown text-amber-500"></i>
+                                        <span>Melhores Preparações &amp; Recordes Históricos</span>
+                                    </h4>
+                                    <p class="text-xs text-slate-500 dark:text-[#94A3B8]">Destaques de performance em cada dimensão entre todos os seus editais</p>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                                <div class="p-4 rounded-2xl bg-amber-50/70 dark:bg-[#1B2638] border border-amber-200/80 dark:border-amber-500/30">
+                                    <div class="text-[11px] font-extrabold uppercase tracking-wider text-amber-700 dark:text-amber-300 flex items-center gap-1.5 mb-1.5">
+                                        <i class="fa-solid fa-trophy"></i> Melhor Preparação (Score Global)
+                                    </div>
+                                    <div v-if="historicoPreparacoesData.destaques_preparacoes?.melhor_score" class="flex items-baseline justify-between gap-2">
+                                        <span class="font-extrabold text-sm text-slate-900 dark:text-[#F1F5F9] truncate" :title="historicoPreparacoesData.destaques_preparacoes.melhor_score.nome">{{ historicoPreparacoesData.destaques_preparacoes.melhor_score.nome }}</span>
+                                        <span class="font-black text-base text-amber-600 dark:text-amber-300 shrink-0">{{ historicoPreparacoesData.destaques_preparacoes.melhor_score.valor }} pts</span>
+                                    </div>
+                                    <div v-else class="text-xs text-slate-400 italic">Sem dados suficientes</div>
+                                </div>
+
+                                <div class="p-4 rounded-2xl bg-emerald-50/70 dark:bg-[#1B2638] border border-emerald-200/80 dark:border-emerald-500/30">
+                                    <div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5 mb-1.5">
+                                        <i class="fa-solid fa-bullseye"></i> Maior Aproveitamento
+                                    </div>
+                                    <div v-if="historicoPreparacoesData.destaques_preparacoes?.maior_aproveitamento" class="flex items-baseline justify-between gap-2">
+                                        <span class="font-extrabold text-sm text-slate-900 dark:text-[#F1F5F9] truncate" :title="historicoPreparacoesData.destaques_preparacoes.maior_aproveitamento.nome">{{ historicoPreparacoesData.destaques_preparacoes.maior_aproveitamento.nome }}</span>
+                                        <span class="font-black text-base text-emerald-600 dark:text-emerald-300 shrink-0">{{ historicoPreparacoesData.destaques_preparacoes.maior_aproveitamento.valor }}%</span>
+                                    </div>
+                                    <div v-else class="text-xs text-slate-400 italic">Sem questões registradas</div>
+                                </div>
+
+                                <div class="p-4 rounded-2xl bg-cyan-50/70 dark:bg-[#1B2638] border border-cyan-200/80 dark:border-cyan-500/30">
+                                    <div class="text-[11px] font-extrabold uppercase tracking-wider text-cyan-700 dark:text-cyan-300 flex items-center gap-1.5 mb-1.5">
+                                        <i class="fa-solid fa-list-check"></i> Maior % de Edital Visto
+                                    </div>
+                                    <div v-if="historicoPreparacoesData.destaques_preparacoes?.maior_cobertura_edital" class="flex items-baseline justify-between gap-2">
+                                        <span class="font-extrabold text-sm text-slate-900 dark:text-[#F1F5F9] truncate" :title="historicoPreparacoesData.destaques_preparacoes.maior_cobertura_edital.nome">{{ historicoPreparacoesData.destaques_preparacoes.maior_cobertura_edital.nome }}</span>
+                                        <span class="font-black text-base text-cyan-600 dark:text-cyan-300 shrink-0">{{ historicoPreparacoesData.destaques_preparacoes.maior_cobertura_edital.valor }}%</span>
+                                    </div>
+                                    <div v-else class="text-xs text-slate-400 italic">Nenhum tópico concluído ainda</div>
+                                </div>
+
+                                <div class="p-4 rounded-2xl bg-blue-50/70 dark:bg-[#1B2638] border border-blue-200/80 dark:border-blue-500/30">
+                                    <div class="text-[11px] font-extrabold uppercase tracking-wider text-blue-700 dark:text-blue-300 flex items-center gap-1.5 mb-1.5">
+                                        <i class="fa-solid fa-clock"></i> Maior Volume de Horas
+                                    </div>
+                                    <div v-if="historicoPreparacoesData.destaques_preparacoes?.mais_horas" class="flex items-baseline justify-between gap-2">
+                                        <span class="font-extrabold text-sm text-slate-900 dark:text-[#F1F5F9] truncate" :title="historicoPreparacoesData.destaques_preparacoes.mais_horas.nome">{{ historicoPreparacoesData.destaques_preparacoes.mais_horas.nome }}</span>
+                                        <span class="font-black text-base text-blue-600 dark:text-blue-300 shrink-0">{{ formatarHorasDecimais(historicoPreparacoesData.destaques_preparacoes.mais_horas.valor) }}</span>
+                                    </div>
+                                    <div v-else class="text-xs text-slate-400 italic">Sem horas registradas</div>
+                                </div>
+
+                                <div class="p-4 rounded-2xl bg-indigo-50/70 dark:bg-[#1B2638] border border-indigo-200/80 dark:border-indigo-500/30">
+                                    <div class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-700 dark:text-indigo-300 flex items-center gap-1.5 mb-1.5">
+                                        <i class="fa-solid fa-pen-to-square"></i> Mais Questões Resolvidas
+                                    </div>
+                                    <div v-if="historicoPreparacoesData.destaques_preparacoes?.mais_questoes" class="flex items-baseline justify-between gap-2">
+                                        <span class="font-extrabold text-sm text-slate-900 dark:text-[#F1F5F9] truncate" :title="historicoPreparacoesData.destaques_preparacoes.mais_questoes.nome">{{ historicoPreparacoesData.destaques_preparacoes.mais_questoes.nome }}</span>
+                                        <span class="font-black text-base text-indigo-600 dark:text-indigo-300 shrink-0">{{ historicoPreparacoesData.destaques_preparacoes.mais_questoes.valor.toLocaleString('pt-BR') }}</span>
+                                    </div>
+                                    <div v-else class="text-xs text-slate-400 italic">Sem questões registradas</div>
+                                </div>
+
+                                <div class="p-4 rounded-2xl bg-teal-50/70 dark:bg-[#1B2638] border border-teal-200/80 dark:border-teal-500/30">
+                                    <div class="text-[11px] font-extrabold uppercase tracking-wider text-teal-700 dark:text-teal-300 flex items-center gap-1.5 mb-1.5">
+                                        <i class="fa-solid fa-fire"></i> Mais Dias Estudados
+                                    </div>
+                                    <div v-if="historicoPreparacoesData.destaques_preparacoes?.mais_dias" class="flex items-baseline justify-between gap-2">
+                                        <span class="font-extrabold text-sm text-slate-900 dark:text-[#F1F5F9] truncate" :title="historicoPreparacoesData.destaques_preparacoes.mais_dias.nome">{{ historicoPreparacoesData.destaques_preparacoes.mais_dias.nome }}</span>
+                                        <span class="font-black text-base text-teal-600 dark:text-teal-300 shrink-0">{{ historicoPreparacoesData.destaques_preparacoes.mais_dias.valor }} dias</span>
+                                    </div>
+                                    <div v-else class="text-xs text-slate-400 italic">Sem dias registrados</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- COMPARATIVO DE PREPARAÇÕES & % EDITAIS VISTOS -->
+                        <div class="bg-white dark:bg-[#141D2E] rounded-3xl border border-slate-200 dark:border-[#24324A] p-6 shadow-xs">
+                            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-5">
+                                <div>
+                                    <h4 class="font-extrabold text-slate-900 dark:text-[#F1F5F9] text-lg flex items-center gap-2">
+                                        <span>Ranking &amp; Raio-X por Preparação</span>
+                                        <span class="kpi-help" tabindex="0">?<span class="kpi-help-box"><strong>Score de Preparação (0–100):</strong> combina Aproveitamento em Questões (50%), % do Edital Visto (30%) e Constância/Volume relativo (20%).<span class="kpi-meta">Use os filtros ao lado para ordenar por qualquer métrica.</span></span></span>
+                                    </h4>
+                                    <p class="text-xs text-slate-500 dark:text-[#94A3B8]">Comparação completa de horas, dias estudados, questões, aproveitamento, % do edital visto e destaques por preparação</p>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <div class="inline-flex rounded-xl bg-slate-100 dark:bg-[#1B2638] p-1 border border-slate-200 dark:border-[#24324A] text-xs font-bold">
+                                        <button @click="filtroStatusHistoricoPrep = 'todas'"
+                                            :class="filtroStatusHistoricoPrep === 'todas' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-white'"
+                                            class="px-3 py-1.5 rounded-lg transition-all cursor-pointer">Todas</button>
+                                        <button @click="filtroStatusHistoricoPrep = 'ativas'"
+                                            :class="filtroStatusHistoricoPrep === 'ativas' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-white'"
+                                            class="px-3 py-1.5 rounded-lg transition-all cursor-pointer">Em Andamento</button>
+                                        <button @click="filtroStatusHistoricoPrep = 'encerradas'"
+                                            :class="filtroStatusHistoricoPrep === 'encerradas' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-white'"
+                                            class="px-3 py-1.5 rounded-lg transition-all cursor-pointer">Encerradas</button>
+                                    </div>
+                                    <select v-model="ordenacaoHistoricoPrep"
+                                        class="text-xs font-bold bg-slate-100 dark:bg-[#1B2638] text-slate-700 dark:text-[#F1F5F9] border border-slate-200 dark:border-[#24324A] rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500">
+                                        <option value="score">Ordenar: Melhor Score</option>
+                                        <option value="aproveitamento">Ordenar: Maior Aproveitamento</option>
+                                        <option value="edital_visto">Ordenar: Maior % Edital Visto</option>
+                                        <option value="horas">Ordenar: Mais Horas</option>
+                                        <option value="questoes">Ordenar: Mais Questões</option>
+                                        <option value="dias">Ordenar: Mais Dias Estudados</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="overflow-x-auto rounded-2xl border border-slate-200 dark:border-[#24324A]">
+                                <table class="w-full text-left text-xs border-collapse">
+                                    <thead>
+                                        <tr class="text-slate-600 bg-slate-50 dark:bg-[#1B2638] dark:text-[#94A3B8] border-b border-slate-200 dark:border-[#24324A] uppercase tracking-wide">
+                                            <th class="py-3.5 px-4 font-bold">#</th>
+                                            <th class="py-3.5 px-4 font-bold">Preparação / Edital</th>
+                                            <th class="py-3.5 px-4 font-bold text-center">Edital Visto</th>
+                                            <th class="py-3.5 px-4 font-bold text-center">Dias / Horas</th>
+                                            <th class="py-3.5 px-4 font-bold text-center">Questões &amp; Rendimento</th>
+                                            <th class="py-3.5 px-4 font-bold">Melhor / Pior Disciplina</th>
+                                            <th class="py-3.5 px-4 font-bold text-center">Score</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-slate-100 dark:divide-[#24324A]">
+                                        <tr v-for="(prep, idx) in preparacoesHistoricoFiltradas" :key="prep.edital_id"
+                                            class="hover:bg-slate-50/80 dark:hover:bg-[#1A2438]/60 transition-colors">
+                                            <td class="py-3.5 px-4 font-black text-slate-400 dark:text-[#64748B]">
+                                                <span v-if="idx === 0" class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-amber-100 dark:bg-amber-500/20 text-amber-600 dark:text-amber-300">1</span>
+                                                <span v-else-if="idx === 1" class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-600/30 text-slate-600 dark:text-slate-300">2</span>
+                                                <span v-else-if="idx === 2" class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-orange-100 dark:bg-orange-500/20 text-orange-600 dark:text-orange-300">3</span>
+                                                <span v-else>{{ idx + 1 }}º</span>
+                                            </td>
+                                            <td class="py-3.5 px-4 min-w-[220px]">
+                                                <div class="font-extrabold text-sm text-slate-900 dark:text-[#F1F5F9]">{{ prep.nome }}</div>
+                                                <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                                                    <span :class="prep.encerrado ? 'bg-slate-200/80 dark:bg-slate-700/60 text-slate-700 dark:text-slate-300' : 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'"
+                                                        class="px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase">
+                                                        {{ prep.status }}
+                                                    </span>
+                                                    <span v-if="prep.resultado_oficial"
+                                                        :class="prep.resultado_oficial.resultado_final === 'Aprovado' ? 'bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300' : 'bg-indigo-100 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300'"
+                                                        class="px-2 py-0.5 rounded-md text-[10px] font-extrabold">
+                                                        <i class="fa-solid fa-award mr-0.5"></i> {{ prep.resultado_oficial.resultado_final }} (Nota {{ prep.resultado_oficial.nota_final }})
+                                                    </span>
+                                                    <span v-if="prep.orgao || prep.cargo" class="text-[11px] text-slate-400 dark:text-[#94A3B8]">
+                                                        {{ [prep.orgao, prep.cargo].filter(Boolean).join(' · ') }}
+                                                    </span>
+                                                </div>
+                                            </td>
+                                            <td class="py-3.5 px-4 text-center min-w-[140px]">
+                                                <div class="font-black text-sm text-emerald-600 dark:text-[#6EE7B7]">{{ prep.edital_visto_perc }}%</div>
+                                                <div class="w-full h-1.5 rounded-full bg-slate-200 dark:bg-[#1E293B] overflow-hidden my-1">
+                                                    <div class="h-full rounded-full bg-emerald-500 dark:bg-[#34D399]" :style="{ width: Math.min(100, prep.edital_visto_perc) + '%' }"></div>
+                                                </div>
+                                                <div class="text-[10px] text-slate-400 dark:text-[#94A3B8]">{{ prep.topicos_concluidos }}/{{ prep.total_topicos }} tópicos</div>
+                                            </td>
+                                            <td class="py-3.5 px-4 text-center whitespace-nowrap">
+                                                <div class="font-black text-slate-800 dark:text-[#F1F5F9]">{{ formatarHorasDecimais(prep.horas_estudadas) }}</div>
+                                                <div class="text-[11px] text-slate-500 dark:text-[#94A3B8]">{{ prep.dias_estudados }} dia(s) · {{ prep.total_sessoes }} sessões</div>
+                                            </td>
+                                            <td class="py-3.5 px-4 text-center whitespace-nowrap">
+                                                <div v-if="prep.total_questoes > 0">
+                                                    <span class="font-black text-sm" :class="badgeTextTaxa(prep.aproveitamento_perc)">{{ prep.aproveitamento_perc }}%</span>
+                                                    <div class="text-[11px] text-slate-500 dark:text-[#94A3B8]">{{ prep.total_acertos }}/{{ prep.total_questoes }} questões</div>
+                                                </div>
+                                                <div v-else class="text-slate-400 dark:text-[#64748B] italic">Sem questões</div>
+                                            </td>
+                                            <td class="py-3.5 px-4 min-w-[200px] space-y-1">
+                                                <div v-if="prep.melhor_disciplina" class="text-[11px] flex items-center gap-1.5">
+                                                    <span class="text-emerald-500 font-black">▲</span>
+                                                    <span class="truncate max-w-[150px] text-slate-700 dark:text-[#E2E8F0] font-semibold" :title="prep.melhor_disciplina.nome">{{ prep.melhor_disciplina.nome }}</span>
+                                                    <span class="font-extrabold text-emerald-600 dark:text-emerald-400 shrink-0">{{ prep.melhor_disciplina.aproveitamento_perc }}%</span>
+                                                </div>
+                                                <div v-if="prep.pior_disciplina" class="text-[11px] flex items-center gap-1.5">
+                                                    <span class="text-rose-500 font-black">▼</span>
+                                                    <span class="truncate max-w-[150px] text-slate-700 dark:text-[#E2E8F0] font-semibold" :title="prep.pior_disciplina.nome">{{ prep.pior_disciplina.nome }}</span>
+                                                    <span class="font-extrabold text-rose-600 dark:text-rose-400 shrink-0">{{ prep.pior_disciplina.aproveitamento_perc }}%</span>
+                                                </div>
+                                                <div v-if="!prep.melhor_disciplina && !prep.pior_disciplina" class="text-slate-400 italic text-[11px]">-</div>
+                                            </td>
+                                            <td class="py-3.5 px-4 text-center">
+                                                <span class="inline-flex items-center px-2.5 py-1 rounded-xl font-black text-xs bg-blue-50 dark:bg-blue-500/15 text-blue-700 dark:text-[#7DD3FC] border border-blue-200/80 dark:border-blue-500/30">
+                                                    {{ prep.score_preparacao }}
+                                                </span>
+                                            </td>
+                                        </tr>
+                                        <tr v-if="!preparacoesHistoricoFiltradas.length">
+                                            <td colspan="7" class="py-8 text-center text-slate-400 dark:text-[#94A3B8] italic">Nenhuma preparação encontrada para este filtro.</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- TOP 5 MELHORES E PIORES DISCIPLINAS (GLOBAL) -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <!-- Melhores Disciplinas -->
+                            <div class="bg-white dark:bg-[#141D2E] rounded-3xl border border-emerald-200 dark:border-emerald-500/30 p-6 shadow-xs">
+                                <h4 class="font-extrabold text-emerald-900 dark:text-[#6EE7B7] text-base mb-4 flex items-center">
+                                    <span class="bg-emerald-100 dark:bg-emerald-500/20 text-emerald-600 dark:text-[#6EE7B7] w-8 h-8 flex items-center justify-center rounded-xl mr-3">
+                                        <i class="fa-solid fa-trophy"></i>
+                                    </span>
+                                    Top 5 Melhores Disciplinas (Global)
+                                </h4>
+                                <ul class="space-y-2.5">
+                                    <li v-for="(disc, idx) in historicoPreparacoesData.melhores_disciplinas" :key="'melhor-' + disc.nome"
+                                        class="flex justify-between items-center gap-3 bg-emerald-50/60 dark:bg-[#1B2638] p-3 rounded-xl border border-emerald-100 dark:border-emerald-500/20">
+                                        <div class="min-w-0 flex-1">
+                                            <div class="font-bold text-sm text-slate-800 dark:text-[#F1F5F9] truncate" :title="disc.nome">
+                                                <span class="text-emerald-600 dark:text-[#6EE7B7] mr-1.5">{{ idx + 1 }}º</span>{{ disc.nome }}
+                                            </div>
+                                            <div class="text-[11px] text-slate-500 dark:text-[#94A3B8] mt-0.5">
+                                                {{ disc.total_acertos }}/{{ disc.total_questoes }} questões · {{ formatarHorasDecimais(disc.horas_estudadas) }} · {{ disc.qtd_preparacoes }} prep.
+                                            </div>
+                                        </div>
+                                        <span class="font-black text-emerald-700 dark:text-[#6EE7B7] bg-white dark:bg-emerald-500/15 px-2.5 py-1 rounded-lg text-xs border border-emerald-200 dark:border-emerald-500/30 shrink-0">
+                                            {{ disc.aproveitamento_perc }}%
+                                        </span>
+                                    </li>
+                                    <li v-if="!historicoPreparacoesData.melhores_disciplinas?.length" class="text-sm text-slate-400 dark:text-[#94A3B8] italic">
+                                        Resolva questões para gerar o ranking global de melhores disciplinas.
+                                    </li>
+                                </ul>
+                            </div>
+
+                            <!-- Piores Disciplinas -->
+                            <div class="bg-white dark:bg-[#141D2E] rounded-3xl border border-rose-200 dark:border-rose-500/30 p-6 shadow-xs">
+                                <h4 class="font-extrabold text-rose-900 dark:text-[#FCA5A5] text-base mb-4 flex items-center">
+                                    <span class="bg-rose-100 dark:bg-rose-500/20 text-rose-600 dark:text-[#FCA5A5] w-8 h-8 flex items-center justify-center rounded-xl mr-3">
+                                        <i class="fa-solid fa-triangle-exclamation"></i>
+                                    </span>
+                                    Top 5 Piores Disciplinas — Pontos de Atenção (Global)
+                                </h4>
+                                <ul class="space-y-2.5">
+                                    <li v-for="(disc, idx) in historicoPreparacoesData.piores_disciplinas" :key="'pior-' + disc.nome"
+                                        class="flex justify-between items-center gap-3 bg-rose-50/60 dark:bg-[#1B2638] p-3 rounded-xl border border-rose-100 dark:border-rose-500/20">
+                                        <div class="min-w-0 flex-1">
+                                            <div class="font-bold text-sm text-slate-800 dark:text-[#F1F5F9] truncate" :title="disc.nome">
+                                                <span class="text-rose-600 dark:text-[#FCA5A5] mr-1.5">{{ idx + 1 }}º</span>{{ disc.nome }}
+                                            </div>
+                                            <div class="text-[11px] text-slate-500 dark:text-[#94A3B8] mt-0.5">
+                                                {{ disc.total_acertos }}/{{ disc.total_questoes }} questões · {{ formatarHorasDecimais(disc.horas_estudadas) }} · {{ disc.qtd_preparacoes }} prep.
+                                            </div>
+                                        </div>
+                                        <span class="font-black text-rose-700 dark:text-[#FCA5A5] bg-white dark:bg-rose-500/15 px-2.5 py-1 rounded-lg text-xs border border-rose-200 dark:border-rose-500/30 shrink-0">
+                                            {{ disc.aproveitamento_perc }}%
+                                        </span>
+                                    </li>
+                                    <li v-if="!historicoPreparacoesData.piores_disciplinas?.length" class="text-sm text-slate-400 dark:text-[#94A3B8] italic">
+                                        Resolva questões para identificar os pontos de atenção globais.
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <!-- GRÁFICOS ANALÍTICOS GLOBAIS (3 CHARTS) -->
+                        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                            <div class="bg-white dark:bg-[#141D2E] rounded-3xl border border-slate-200 dark:border-[#24324A] p-6 shadow-xs">
+                                <h4 class="font-bold text-slate-900 dark:text-[#F1F5F9] text-sm">Evolução Mensal Global</h4>
+                                <p class="text-xs text-slate-500 dark:text-[#94A3B8] mb-4">Horas estudadas e % aproveitamento por mês</p>
+                                <div class="h-60 relative"><canvas id="chartHistEvolucaoMensal"></canvas></div>
+                            </div>
+                            <div class="bg-white dark:bg-[#141D2E] rounded-3xl border border-slate-200 dark:border-[#24324A] p-6 shadow-xs">
+                                <h4 class="font-bold text-slate-900 dark:text-[#F1F5F9] text-sm">Comparativo de Preparações</h4>
+                                <p class="text-xs text-slate-500 dark:text-[#94A3B8] mb-4">Aproveitamento (%) vs Edital Visto (%)</p>
+                                <div class="h-60 relative"><canvas id="chartHistComparativoPreps"></canvas></div>
+                            </div>
+                            <div class="bg-white dark:bg-[#141D2E] rounded-3xl border border-slate-200 dark:border-[#24324A] p-6 shadow-xs">
+                                <h4 class="font-bold text-slate-900 dark:text-[#F1F5F9] text-sm">Rendimento por Dia da Semana</h4>
+                                <p class="text-xs text-slate-500 dark:text-[#94A3B8] mb-4">Horas acumuladas e precisão de Seg a Dom</p>
+                                <div class="h-60 relative"><canvas id="chartHistDiaSemana"></canvas></div>
+                            </div>
+                        </div>
+
+                        <!-- TABELA CONSOLIDADA DE TODAS AS DISCIPLINAS (GLOBAL) -->
+                        <div class="bg-white dark:bg-[#141D2E] rounded-3xl border border-slate-200 dark:border-[#24324A] p-6 shadow-xs">
+                            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-5">
+                                <div>
+                                    <h4 class="font-extrabold text-slate-900 dark:text-[#F1F5F9] text-lg">Todas as Disciplinas (Consolidado Global)</h4>
+                                    <p class="text-xs text-slate-500 dark:text-[#94A3B8]">Desempenho unificado de disciplinas recorrentes em múltiplas preparações</p>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <input v-model="buscaDisciplinaHistorico" type="text" placeholder="Buscar disciplina..."
+                                        class="text-xs font-medium bg-slate-50 dark:bg-[#1B2638] text-slate-700 dark:text-[#F1F5F9] border border-slate-200 dark:border-[#24324A] rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500 w-48">
+                                    <select v-model="filtroDesempenhoDiscHistorico"
+                                        class="text-xs font-bold bg-slate-100 dark:bg-[#1B2638] text-slate-700 dark:text-[#F1F5F9] border border-slate-200 dark:border-[#24324A] rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500">
+                                        <option value="todas">Status: Todos</option>
+                                        <option value="Excelente">Excelente (≥ 80%)</option>
+                                        <option value="Bom">Bom (70%–79%)</option>
+                                        <option value="Atenção">Atenção (60%–69%)</option>
+                                        <option value="Crítico">Crítico (&lt; 60%)</option>
+                                        <option value="Sem Questões">Sem Questões</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="overflow-x-auto rounded-2xl border border-slate-200 dark:border-[#24324A] max-h-[460px] overflow-y-auto">
+                                <table class="w-full text-left text-xs border-collapse">
+                                    <thead class="sticky top-0 z-10">
+                                        <tr class="text-slate-600 bg-slate-50 dark:bg-[#1B2638] dark:text-[#94A3B8] border-b border-slate-200 dark:border-[#24324A] uppercase tracking-wide">
+                                            <th class="py-3 px-4 font-bold">Disciplina</th>
+                                            <th class="py-3 px-4 font-bold text-center">Preparações</th>
+                                            <th class="py-3 px-4 font-bold text-center">Horas / Dias</th>
+                                            <th class="py-3 px-4 font-bold text-center">Questões</th>
+                                            <th class="py-3 px-4 font-bold text-center">Aproveitamento</th>
+                                            <th class="py-3 px-4 font-bold text-center">Tópicos Vistos</th>
+                                            <th class="py-3 px-4 font-bold text-center">Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-slate-100 dark:divide-[#24324A]">
+                                        <tr v-for="disc in disciplinasHistoricoFiltradas" :key="disc.nome"
+                                            class="hover:bg-slate-50/80 dark:hover:bg-[#1A2438]/60">
+                                            <td class="py-3 px-4 font-bold text-slate-900 dark:text-[#F1F5F9] max-w-[260px]">
+                                                <div class="truncate" :title="disc.nome">{{ disc.nome }}</div>
+                                                <div class="text-[10px] font-normal text-slate-400 dark:text-[#94A3B8] truncate" :title="disc.preparacoes.join(', ')">
+                                                    {{ disc.preparacoes.join(' · ') }}
+                                                </div>
+                                            </td>
+                                            <td class="py-3 px-4 text-center font-bold text-slate-600 dark:text-[#94A3B8]">{{ disc.qtd_preparacoes }}</td>
+                                            <td class="py-3 px-4 text-center whitespace-nowrap">
+                                                <div class="font-bold text-slate-800 dark:text-[#F1F5F9]">{{ formatarHorasDecimais(disc.horas_estudadas) }}</div>
+                                                <div class="text-[10px] text-slate-400">{{ disc.dias_estudados }} dia(s)</div>
+                                            </td>
+                                            <td class="py-3 px-4 text-center whitespace-nowrap">
+                                                <span class="font-bold text-slate-800 dark:text-[#F1F5F9]">{{ disc.total_questoes }}</span>
+                                                <div v-if="disc.total_questoes > 0" class="text-[10px] text-slate-400">
+                                                    {{ disc.total_acertos }}✓ / {{ disc.total_erros }}✗
+                                                </div>
+                                            </td>
+                                            <td class="py-3 px-4 text-center">
+                                                <span v-if="disc.total_questoes > 0" class="font-black" :class="badgeTextTaxa(disc.aproveitamento_perc)">
+                                                    {{ disc.aproveitamento_perc }}%
+                                                </span>
+                                                <span v-else class="text-slate-400">-</span>
+                                            </td>
+                                            <td class="py-3 px-4 text-center whitespace-nowrap">
+                                                <span class="font-bold text-slate-700 dark:text-[#E2E8F0]">{{ disc.cobertura_perc }}%</span>
+                                                <div class="text-[10px] text-slate-400">{{ disc.topicos_concluidos }}/{{ disc.total_topicos }}</div>
+                                            </td>
+                                            <td class="py-3 px-4 text-center">
+                                                <span :class="{
+                                                    'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300': disc.status_desempenho === 'Excelente',
+                                                    'bg-blue-100 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300': disc.status_desempenho === 'Bom',
+                                                    'bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300': disc.status_desempenho === 'Atenção',
+                                                    'bg-rose-100 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300': disc.status_desempenho === 'Crítico',
+                                                    'bg-slate-100 dark:bg-slate-700/50 text-slate-500 dark:text-slate-400': disc.status_desempenho === 'Sem Questões'
+                                                }" class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold uppercase whitespace-nowrap">
+                                                    {{ disc.status_desempenho }}
+                                                </span>
+                                            </td>
+                                        </tr>
+                                        <tr v-if="!disciplinasHistoricoFiltradas.length">
+                                            <td colspan="7" class="py-6 text-center text-slate-400 dark:text-[#94A3B8] italic">Nenhuma disciplina encontrada com os filtros atuais.</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </template>
                 </div>
 
                 <!-- ========================================== -->
@@ -10212,7 +10704,7 @@
     </div>
 
     
-            <script src="/static/js/app.js?v=20261123_config_ciclo_v7"></script>
+            <script src="/static/js/app.js?v=20261201_historico_prep_v1"></script>
 </body>
 
 </html>
