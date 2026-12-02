@@ -1379,6 +1379,9 @@
                                                 <i :class="missao.concluida ? 'fa-solid fa-check-double mr-1' : (missao.is_revisao_anki ? 'fa-solid fa-brain mr-1' : 'fa-regular fa-clock mr-1')"></i>
                                                 Missão {{ missao.ordem_dia }} &bull; {{ missao.is_revisao_anki ? 'Revisão Anki' : '1 Hora' }} ({{ missao.duracao_minutos }} min)
                                             </span>
+                                            <span v-if="missao.em_andamento_retomada && !missao.concluida" class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 text-[10px] font-black uppercase tracking-wider">
+                                                <i class="fa-solid fa-rotate-left text-[8px] mr-1"></i>Em Continuação
+                                            </span>
                                             <span v-if="missao.prioridade === 1" class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[10px] font-black">
                                                 ⚡ Prioridade Alta (P1)
                                             </span>
@@ -1715,7 +1718,10 @@
                                                     <i :class="missao.concluida ? 'fa-solid fa-check-double mr-1' : (missao.is_revisao_anki ? 'fa-solid fa-brain mr-1' : 'fa-regular fa-clock mr-1')"></i>
                                                     Missão {{ missao.ordem_dia }} &bull; {{ missao.is_revisao_anki ? 'Revisão Anki' : '1 Hora' }} ({{ missao.duracao_minutos }} min)
                                                 </span>
-                                                <span v-if="missao.prioridade === 1" class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[10px] font-black">
+                                                <span v-if="missao.em_andamento_retomada && !missao.concluida" class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 text-[10px] font-black uppercase tracking-wider">
+                                                <i class="fa-solid fa-rotate-left text-[8px] mr-1"></i>Em Continuação
+                                            </span>
+                                            <span v-if="missao.prioridade === 1" class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[10px] font-black">
                                                     ⚡ Prioridade Alta (P1)
                                                 </span>
                                                 <span v-if="missao.mais_cobrado" class="px-2 py-0.5 rounded bg-rose-500/15 text-rose-700 dark:text-rose-300 text-[10px] font-black">
@@ -10704,7 +10710,7 @@
     </div>
 
     
-            <script src="/static/js/app.js?v=20261201_historico_prep_v1"></script>
+            <script src="/static/js/app.js?v=20261202_topico_foco_db_v1"></script>
 </body>
 
 </html>

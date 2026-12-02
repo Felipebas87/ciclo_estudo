@@ -40,6 +40,7 @@ class DisciplinaBase(BaseModel):
     ordem_trilha: Optional[int] = None
     pre_requisitos_ia: Optional[str] = None
     justificativa_trilha_ia: Optional[str] = None
+    topico_em_andamento_id: Optional[int] = None
     model_config = ConfigDict(from_attributes=True)
 
 class DisciplinaCreate(DisciplinaBase):
@@ -56,6 +57,10 @@ class DisciplinaUpdate(BaseModel):
     ordem_trilha: Optional[int] = None
     pre_requisitos_ia: Optional[str] = None
     justificativa_trilha_ia: Optional[str] = None
+    topico_em_andamento_id: Optional[int] = None
+
+class TopicoEmAndamentoUpdate(BaseModel):
+    topico_id: Optional[int] = None
 
 class DisciplinaResponse(DisciplinaBase):
     id: int

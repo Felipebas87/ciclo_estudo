@@ -105,6 +105,14 @@ def registrar_sessao(dados: SessaoEstudoCreate, db: Session = Depends(get_db)):
     )
     db.add(sessao)
 
+    # Persiste no banco o foco do tópico em continuação (independente de máquina/navegador)
+    if not dados.is_revisao_anki:
+        tem_observacao = bool((dados.observacoes or "").strip())
+        if dados.topico_id and tem_observacao and dados.retomar_topico_no_ciclo is True:
+            disc.topico_em_andamento_id = dados.topico_id
+        elif (not tem_observacao) or (dados.retomar_topico_no_ciclo is False):
+            disc.topico_em_andamento_id = None
+
     # Marca bloco como concluído e avança o ciclo da esteira reutilizando o ciclo já carregado
     if dados.avancar_ciclo:
         if bloco_alvo:
@@ -158,6 +166,7 @@ def editar_sessao(sessao_id: int, dados: SessaoEstudoCreate, db: Session = Depen
     
     perc_acerto = round((acertos / total_q * 100), 2) if total_q > 0 else 0.0
 
+    topico_anterior_id = sessao.topico_id
     sessao.disciplina_id = dados.disciplina_id
     sessao.topico_id = dados.topico_id
     sessao.data = dados.data or date.today()
@@ -168,6 +177,16 @@ def editar_sessao(sessao_id: int, dados: SessaoEstudoCreate, db: Session = Depen
     sessao.percentual_acerto = perc_acerto
     sessao.observacoes = dados.observacoes
     sessao.is_revisao_anki = dados.is_revisao_anki
+
+    if not dados.is_revisao_anki and dados.retomar_topico_no_ciclo is not None:
+        disc_ed = db.query(Disciplina).filter(Disciplina.id == dados.disciplina_id).first()
+        if disc_ed:
+            tem_observacao = bool((dados.observacoes or '').strip())
+            if dados.topico_id and tem_observacao and dados.retomar_topico_no_ciclo is True:
+                disc_ed.topico_em_andamento_id = dados.topico_id
+            elif (not tem_observacao) or (dados.retomar_topico_no_ciclo is False):
+                if disc_ed.topico_em_andamento_id in (dados.topico_id, topico_anterior_id):
+                    disc_ed.topico_em_andamento_id = None
 
     db.commit()
     db.refresh(sessao)

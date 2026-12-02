@@ -24,6 +24,7 @@ class TopicoApontadoCiclo(BaseModel):
     ultima_observacao: Optional[str] = None
     ultima_observacao_data: Optional[str] = None
     ultima_observacao_sessao_id: Optional[int] = None
+    em_andamento_retomada: bool = False
 
 class BlocoCicloResponse(BaseModel):
     id: int

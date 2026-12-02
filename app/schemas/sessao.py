@@ -14,6 +14,7 @@ class SessaoEstudoCreate(BaseModel):
     observacoes: Optional[str] = None
     avancar_ciclo: bool = True
     is_revisao_anki: bool = False
+    retomar_topico_no_ciclo: Optional[bool] = None
 
     @field_validator('topico_id', 'bloco_ciclo_id', 'data', mode='before')
     @classmethod

@@ -12,6 +12,7 @@ from app.schemas.edital import (
     EditalCreate,
     DisciplinaResponse,
     DisciplinaUpdate,
+    TopicoEmAndamentoUpdate,
     TopicoCreate,
     TopicoUpdate,
     TopicoResponse
@@ -178,6 +179,39 @@ def atualizar_disciplina(disciplina_id: int, dados: DisciplinaUpdate, db: Sessio
     db.commit()
     db.refresh(disc)
     return disc
+
+@router.put("/disciplinas/{disciplina_id}/topico-em-andamento")
+def definir_topico_em_andamento(
+    disciplina_id: int,
+    dados: TopicoEmAndamentoUpdate,
+    db: Session = Depends(get_db)
+):
+    """
+    Persiste no banco o tópico em continuação/foco da disciplina (ou limpa com null para voltar ao automático da Trilha).
+    Sincronizado entre todas as máquinas e sessões.
+    """
+    disc = db.query(Disciplina).filter(Disciplina.id == disciplina_id).first()
+    if not disc:
+        raise HTTPException(status_code=404, detail="Disciplina não encontrada")
+
+    if dados.topico_id is None:
+        disc.topico_em_andamento_id = None
+    else:
+        topico = (
+            db.query(Topico)
+            .filter(Topico.id == dados.topico_id, Topico.disciplina_id == disciplina_id)
+            .first()
+        )
+        if not topico:
+            raise HTTPException(status_code=404, detail="Tópico não encontrado nesta disciplina")
+        disc.topico_em_andamento_id = topico.id
+
+    db.commit()
+    db.refresh(disc)
+    return {
+        "disciplina_id": disc.id,
+        "topico_em_andamento_id": disc.topico_em_andamento_id,
+    }
 
 @router.post("/disciplinas/{disciplina_id}/topicos", response_model=TopicoResponse)
 def adicionar_topico(disciplina_id: int, dados: TopicoCreate, db: Session = Depends(get_db)):

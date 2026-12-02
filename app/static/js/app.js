@@ -211,20 +211,75 @@ const app = createApp({
                 [sessaoId]: !obsDiarioExpandida.value?.[sessaoId]
             };
         };
-        const carregarTopicosEmAndamentoLocal = () => {
-            try {
-                const raw = localStorage.getItem('orbis_topico_em_andamento_por_disc');
-                return raw ? JSON.parse(raw) : {};
-            } catch (e) {
-                return {};
+        const topicoSelecionadoManualPorDisciplina = ref({});
+        try {
+            localStorage.removeItem('orbis_topico_em_andamento_por_disc');
+        } catch (e) {
+            // ignore storage errors
+        }
+
+        const sincronizarTopicosEmAndamentoDoServidor = () => {
+            const mapa = {};
+            const aplicarDisc = (d) => {
+                if (!d) return;
+                const dId = Number(d.id);
+                if (!dId) return;
+                if (d.topico_em_andamento_id !== undefined && d.topico_em_andamento_id !== null) {
+                    mapa[dId] = Number(d.topico_em_andamento_id);
+                } else if (d.topico_em_andamento_id === null) {
+                    delete mapa[dId];
+                }
+            };
+            (editais.value || []).forEach(ed => (ed.disciplinas || []).forEach(aplicarDisc));
+            if (editalVerticalizadoData.value) {
+                [
+                    ...(editalVerticalizadoData.value.BASICOS || []),
+                    ...(editalVerticalizadoData.value.ESPECIFICOS || []),
+                    ...(editalVerticalizadoData.value.TRILHA_COMPLETA || [])
+                ].forEach(aplicarDisc);
             }
+            if (cicloAtivo.value && cicloAtivo.value.blocos) {
+                cicloAtivo.value.blocos.forEach(b => {
+                    if (b && b.disciplina && b.disciplina_id) {
+                        const dId = Number(b.disciplina_id);
+                        if (b.disciplina.topico_em_andamento_id !== undefined && b.disciplina.topico_em_andamento_id !== null) {
+                            mapa[dId] = Number(b.disciplina.topico_em_andamento_id);
+                        } else if (b.disciplina.topico_em_andamento_id === null) {
+                            delete mapa[dId];
+                        }
+                    }
+                });
+            }
+            topicoSelecionadoManualPorDisciplina.value = mapa;
         };
-        const topicoSelecionadoManualPorDisciplina = ref(carregarTopicosEmAndamentoLocal());
-        const salvarTopicosEmAndamentoLocal = () => {
+
+        const persistirTopicoEmAndamentoNoServidor = async (discId, topicoId) => {
             try {
-                localStorage.setItem('orbis_topico_em_andamento_por_disc', JSON.stringify(topicoSelecionadoManualPorDisciplina.value || {}));
+                const res = await fetch(`/api/editais/disciplinas/${discId}/topico-em-andamento`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ topico_id: topicoId ? Number(topicoId) : null })
+                });
+                if (!res.ok) {
+                    const errJson = await res.json().catch(() => ({}));
+                    mostrarAlerta(errJson.detail || 'Não foi possível salvar o tópico em foco no servidor.', 'erro');
+                    return false;
+                }
+                const targetEditalId = cicloAtivo.value?.edital_id || (editais.value.length > 0 ? editais.value[0].id : null);
+                const [rCiclo] = await Promise.all([
+                    fetch('/api/ciclos/ativo'),
+                    targetEditalId ? carregarDashboardData(targetEditalId) : Promise.resolve(),
+                    carregarRoteiroEstudo(true).catch(() => {})
+                ]);
+                if (rCiclo && rCiclo.ok) {
+                    cicloAtivo.value = await rCiclo.json();
+                }
+                sincronizarTopicosEmAndamentoDoServidor();
+                return true;
             } catch (e) {
-                // ignore storage errors
+                console.error('Erro ao persistir tópico em andamento:', e);
+                mostrarAlerta('Erro de conexão ao salvar o tópico em foco.', 'erro');
+                return false;
             }
         };
 
@@ -1627,15 +1682,15 @@ const app = createApp({
             return null;
         });
 
-        const selecionarTopicoNoCiclo = (discId, topicoOuId) => {
+        const selecionarTopicoNoCiclo = async (discId, topicoOuId) => {
             if (!discId) return;
             const numDiscId = Number(discId);
             if (!topicoOuId) {
                 const copia = { ...(topicoSelecionadoManualPorDisciplina.value || {}) };
                 delete copia[numDiscId];
                 topicoSelecionadoManualPorDisciplina.value = copia;
-                salvarTopicosEmAndamentoLocal();
                 seletorTopicoCicloAberto.value = false;
+                await persistirTopicoEmAndamentoNoServidor(numDiscId, null);
                 return;
             }
             const tid = typeof topicoOuId === 'object' ? Number(topicoOuId.id || topicoOuId.topico_id) : Number(topicoOuId);
@@ -1644,18 +1699,20 @@ const app = createApp({
                 ...(topicoSelecionadoManualPorDisciplina.value || {}),
                 [numDiscId]: tid
             };
-            salvarTopicosEmAndamentoLocal();
             seletorTopicoCicloAberto.value = false;
+            await persistirTopicoEmAndamentoNoServidor(numDiscId, tid);
         };
 
-        const concluirPendenciaTopicoNoCiclo = (discId) => {
+        const concluirPendenciaTopicoNoCiclo = async (discId) => {
             if (!discId) return;
             const numDiscId = Number(discId);
             const copia = { ...(topicoSelecionadoManualPorDisciplina.value || {}) };
             delete copia[numDiscId];
             topicoSelecionadoManualPorDisciplina.value = copia;
-            salvarTopicosEmAndamentoLocal();
-            mostrarAlerta('Tópico liberado! A trilha apontará o próximo tópico inédito da matéria.', 'sucesso');
+            const ok = await persistirTopicoEmAndamentoNoServidor(numDiscId, null);
+            if (ok) {
+                mostrarAlerta('Tópico liberado! A trilha apontará o próximo tópico inédito da matéria.', 'sucesso');
+            }
         };
 
         const toggleExpandirObservacaoSessao = () => {
@@ -2216,6 +2273,7 @@ const app = createApp({
             ]);
             if (rCiclo && rCiclo.ok) cicloAtivo.value = await rCiclo.json();
             if (rSess && rSess.ok) sessoes.value = await rSess.json();
+            sincronizarTopicosEmAndamentoDoServidor();
         }
 
         async function loadAllData() {
@@ -2241,6 +2299,7 @@ const app = createApp({
 
                 if (rCiclo.ok) cicloAtivo.value = await rCiclo.json();
                 if (rSess.ok) sessoes.value = await rSess.json();
+                sincronizarTopicosEmAndamentoDoServidor();
 
                 if (abaAtiva.value === 'ciclo') {
                     renderDonut();
@@ -2815,6 +2874,7 @@ const app = createApp({
             const topIdNum = payload.topico_id ? Number(payload.topico_id) : null;
             const temObservacao = Boolean(payload.observacoes);
             const retomarNoCiclo = Boolean(formSessao.value.retomar_topico_no_ciclo);
+            payload.retomar_topico_no_ciclo = retomarNoCiclo;
 
             salvandoSessao.value = true;
             let res;
@@ -2838,20 +2898,16 @@ const app = createApp({
                 return;
             }
 
-            if (discIdNum && topIdNum && !payload.is_revisao_anki) {
-                if (temObservacao && retomarNoCiclo) {
+            if (discIdNum && !payload.is_revisao_anki) {
+                if (topIdNum && temObservacao && retomarNoCiclo) {
                     topicoSelecionadoManualPorDisciplina.value = {
                         ...(topicoSelecionadoManualPorDisciplina.value || {}),
                         [discIdNum]: topIdNum
                     };
-                    salvarTopicosEmAndamentoLocal();
                 } else if (!temObservacao || !retomarNoCiclo) {
-                    if (Number(topicoSelecionadoManualPorDisciplina.value?.[discIdNum]) === topIdNum) {
-                        const copia = { ...(topicoSelecionadoManualPorDisciplina.value || {}) };
-                        delete copia[discIdNum];
-                        topicoSelecionadoManualPorDisciplina.value = copia;
-                        salvarTopicosEmAndamentoLocal();
-                    }
+                    const copia = { ...(topicoSelecionadoManualPorDisciplina.value || {}) };
+                    delete copia[discIdNum];
+                    topicoSelecionadoManualPorDisciplina.value = copia;
                 }
             }
 

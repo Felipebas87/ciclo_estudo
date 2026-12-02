@@ -17,6 +17,7 @@ class Disciplina(Base):
     ordem_trilha = Column(Integer, nullable=True)
     pre_requisitos_ia = Column(Text, nullable=True)
     justificativa_trilha_ia = Column(Text, nullable=True)
+    topico_em_andamento_id = Column(Integer, nullable=True)
 
     edital = relationship("Edital", back_populates="disciplinas")
     topicos = relationship("Topico", back_populates="disciplina", cascade="all, delete-orphan", order_by="Topico.ordem")

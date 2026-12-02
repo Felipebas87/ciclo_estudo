@@ -479,6 +479,7 @@ def get_edital_verticalizado(db: Session, edital_id: int) -> Dict[str, Any]:
                 "ordem_trilha": getattr(disc, "ordem_trilha", None),
                 "pre_requisitos_ia": getattr(disc, "pre_requisitos_ia", None),
                 "justificativa_trilha_ia": getattr(disc, "justificativa_trilha_ia", None),
+                "topico_em_andamento_id": getattr(disc, "topico_em_andamento_id", None),
                 "proximo_topico": prox_topico,
                 "certas": t_certas,
                 "resolvidas": t_resolvidas,

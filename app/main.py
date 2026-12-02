@@ -116,6 +116,7 @@ def auto_upgrade_db():
         ("disciplinas", "pre_requisitos_ia", "TEXT"),
         ("disciplinas", "justificativa_trilha_ia", "TEXT"),
         ("disciplinas", "qtd_questoes_prova", "INTEGER"),
+        ("disciplinas", "topico_em_andamento_id", "INTEGER"),
 
         # topicos
         ("topicos", "mais_cobrado", "BOOLEAN DEFAULT FALSE"),

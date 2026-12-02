@@ -961,8 +961,19 @@ def obter_proximo_topico_trilha_disciplina(
         return (ord_trilha, peso_p, ord_edital, t.id or 0)
 
     todos_ordenados = sorted(disc.topicos, key=chave_ordenacao_trilha)
-    pendentes = [t for t in todos_ordenados if not esta_concluido_ou_visto(t)]
-    escolhido = pendentes[0] if pendentes else (todos_ordenados[0] if todos_ordenados else None)
+
+    # 0) Verifica se há tópico fixado / em continuação persistido no banco para esta disciplina
+    em_andamento_retomada = False
+    escolhido = None
+    topico_foco_id = getattr(disc, "topico_em_andamento_id", None)
+    if topico_foco_id is not None:
+        escolhido = next((t for t in disc.topicos if t.id == topico_foco_id), None)
+        if escolhido is not None:
+            em_andamento_retomada = True
+
+    if escolhido is None:
+        pendentes = [t for t in todos_ordenados if not esta_concluido_ou_visto(t)]
+        escolhido = pendentes[0] if pendentes else (todos_ordenados[0] if todos_ordenados else None)
 
     if not escolhido:
         return None
@@ -979,6 +990,7 @@ def obter_proximo_topico_trilha_disciplina(
         "motivo_ia": escolhido.motivo_ia,
         "concluido": bool(escolhido.concluido),
         "visto": esta_concluido_ou_visto(escolhido),
+        "em_andamento_retomada": em_andamento_retomada,
         "tec_vinculo": montar_dados_vinculo_topico(escolhido, getattr(escolhido, "vinculo_tec", None), banca_nome=banca_nome)
     }
 

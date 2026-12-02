@@ -281,6 +281,7 @@ def calcular_roteiro_estudo(
 
     filas_pendentes_por_disc: Dict[int, List[Topico]] = {}
     filas_todos_por_disc: Dict[int, List[Topico]] = {}
+    topico_foco_por_disc: Dict[int, Optional[Topico]] = {}
     todos_topicos_edital: List[Topico] = []
 
     for d in disciplinas_validas:
@@ -288,6 +289,8 @@ def calcular_roteiro_estudo(
         filas_todos_por_disc[d.id] = ordenados
         pendentes = [t for t in ordenados if not (bool(t.concluido) or (t.id in topicos_vistos_ids))]
         filas_pendentes_por_disc[d.id] = pendentes
+        foco_id = getattr(d, "topico_em_andamento_id", None)
+        topico_foco_por_disc[d.id] = next((t for t in ordenados if t.id == foco_id), None) if foco_id is not None else None
         todos_topicos_edital.extend(ordenados)
 
     mapa_topico_obj = {t.id: t for t in todos_topicos_edital}
@@ -429,6 +432,7 @@ def calcular_roteiro_estudo(
             "mais_cobrado": bool(t_obj.mais_cobrado) if t_obj else False,
             "modo_estudo": "Revisão Anki Concluída" if s_hoje.is_revisao_anki else "Concluído no Ciclo",
             "is_revisao_anki": bool(s_hoje.is_revisao_anki),
+            "em_andamento_retomada": False,
             "concluida": True,
             "sessao_id": s_hoje.id,
             "questoes_realizadas": int(s_hoje.qtd_questoes_total or 0),
@@ -441,6 +445,7 @@ def calcular_roteiro_estudo(
     # Ponteiros de simulação da fila verticalizada por disciplina
     cursor_pendentes: Dict[int, int] = {d.id: 0 for d in disciplinas_validas}
     cursor_revisao: Dict[int, int] = {d.id: 0 for d in disciplinas_validas}
+    foco_consumido_por_disc: Dict[int, bool] = {}
     ponteiro_fallback = 0
 
     def _obter_proximo_bloco_simulado() -> Dict[str, Any]:
@@ -463,6 +468,7 @@ def calcular_roteiro_estudo(
         did = item_ciclo["disciplina_id"]
         is_anki = bool(item_ciclo.get("is_revisao_anki"))
 
+        em_andamento_retomada = False
         if is_anki:
             anki_info = item_ciclo.get("anki_info")
             topico_id_esc = anki_info["id"] if anki_info else None
@@ -479,8 +485,20 @@ def calcular_roteiro_estudo(
             fila_pend = filas_pendentes_por_disc.get(did, [])
             fila_todos = filas_todos_por_disc.get(did, [])
             idx_p = cursor_pendentes.get(did, 0)
+            topico_foco = topico_foco_por_disc.get(did)
 
-            if idx_p < len(fila_pend):
+            if topico_foco is not None and not foco_consumido_por_disc.get(did, False):
+                topico_escolhido = topico_foco
+                foco_consumido_por_disc[did] = True
+                em_andamento_retomada = True
+                modo = "Em Continuação (Retomada)"
+                inedito = not (bool(topico_foco.concluido) or (topico_foco.id in topicos_vistos_ids))
+                # Evita duplicar o mesmo tópico inédito logo na missão seguinte da mesma disciplina
+                for pos_rem in range(idx_p, len(fila_pend)):
+                    if fila_pend[pos_rem].id == topico_foco.id:
+                        fila_pend.pop(pos_rem)
+                        break
+            elif idx_p < len(fila_pend):
                 topico_escolhido = fila_pend[idx_p]
                 cursor_pendentes[did] = idx_p + 1
                 modo = "Avanço Verticalizado (Inédito)"
@@ -527,6 +545,7 @@ def calcular_roteiro_estudo(
             "ordem_trilha": ordem_trilha_esc,
             "modo_estudo": modo,
             "is_revisao_anki": is_anki,
+            "em_andamento_retomada": em_andamento_retomada,
             "topico_inedito": inedito,
             "concluida": False,
             "sessao_id": None,
