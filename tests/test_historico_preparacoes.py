@@ -217,3 +217,38 @@ def test_endpoint_historico_preparacoes_http_200():
         else:
             app.dependency_overrides.pop(get_db, None)
         db.close()
+
+
+def test_historico_preparacoes_conta_topicos_vistos_em_sessoes():
+    db = _make_db()
+    try:
+        ed = Edital(nome="SEFAZ AL", orgao="SEFAZ", cargo="Auditor TI", encerrado=False)
+        db.add(ed)
+        db.flush()
+
+        disc = Disciplina(edital_id=ed.id, nome="Auditoria", categoria="TEORICA_DIREITO")
+        db.add(disc)
+        db.flush()
+
+        t1 = Topico(disciplina_id=disc.id, titulo="T1", concluido=False)
+        t2 = Topico(disciplina_id=disc.id, titulo="T2", concluido=False)
+        t3 = Topico(disciplina_id=disc.id, titulo="T3", concluido=True)
+        t4 = Topico(disciplina_id=disc.id, titulo="T4", concluido=False)
+        db.add_all([t1, t2, t3, t4])
+        db.flush()
+
+        # Sessão estudou t1 e t2 (mesmo sem concluido=True)
+        db.add_all([
+            SessaoEstudo(disciplina_id=disc.id, topico_id=t1.id, data=date(2026, 12, 1), tempo_estudado_minutos=120),
+            SessaoEstudo(disciplina_id=disc.id, topico_id=t2.id, data=date(2026, 12, 2), tempo_estudado_minutos=90),
+        ])
+        db.commit()
+
+        res = get_historico_preparacoes_global(db, hoje=date(2026, 12, 2))
+        prep = res["preparacoes"][0]
+        assert prep["total_topicos"] == 4
+        assert prep["topicos_concluidos"] == 3  # t1, t2 (via sessão) + t3 (via concluido=True)
+        assert prep["edital_visto_perc"] == 75.0
+        assert prep["horas_estudadas"] == 3.5
+    finally:
+        db.close()

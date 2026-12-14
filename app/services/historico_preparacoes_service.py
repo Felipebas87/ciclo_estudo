@@ -177,11 +177,12 @@ def get_historico_preparacoes_global(
         for d in discs_reais:
             d_topicos = d.topicos or []
             d_tot_t = len(d_topicos)
-            d_conc_t = sum(1 for t in d_topicos if t.concluido)
+            s_d = sessoes_por_disciplina.get(d.id, [])
+            topicos_estudados_d = {s.topico_id for s in s_d if s.topico_id is not None}
+            d_conc_t = sum(1 for t in d_topicos if t.concluido or (t.id in topicos_estudados_d))
             ed_total_topicos += d_tot_t
             ed_topicos_concluidos += d_conc_t
 
-            s_d = sessoes_por_disciplina.get(d.id, [])
             d_min = sum((s.tempo_estudado_minutos or 0) for s in s_d)
             d_q = sum((s.qtd_questoes_total or 0) for s in s_d)
             d_a = sum((s.qtd_acertos or 0) for s in s_d)

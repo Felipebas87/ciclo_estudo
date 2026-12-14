@@ -2277,7 +2277,10 @@ const app = createApp({
                 fetch('/api/sessoes?limite=500'),
                 targetEditalId ? carregarDashboardData(targetEditalId) : Promise.resolve(),
                 carregarRoteiroEstudo(true).catch(() => {}),
-                carregarCentralRevisoes(true).catch(() => {})
+                carregarCentralRevisoes(true).catch(() => {}),
+                (abaAtiva.value === 'historico_preparacoes' || historicoPreparacoesData.value)
+                    ? carregarHistoricoPreparacoes().catch(() => {})
+                    : Promise.resolve()
             ]);
             if (rCiclo && rCiclo.ok) cicloAtivo.value = await rCiclo.json();
             if (rSess && rSess.ok) sessoes.value = await rSess.json();
@@ -4388,7 +4391,7 @@ const app = createApp({
         const carregarHistoricoPreparacoes = async () => {
             carregandoHistoricoPreparacoes.value = true;
             try {
-                const resp = await fetch('/api/dashboard/historico-preparacoes');
+                const resp = await fetch('/api/dashboard/historico-preparacoes', { cache: 'no-store' });
                 if (!resp.ok) throw new Error('Falha ao carregar histórico global de preparações');
                 historicoPreparacoesData.value = await resp.json();
                 nextTick(() => setTimeout(renderGraficosHistoricoPreparacoes, 80));
