@@ -806,6 +806,195 @@ const app = createApp({
             return cicloAtivo.value.blocos[cicloAtivo.value.bloco_atual_index || 0];
         });
 
+        function getCorSaudeTaxa(taxa, isDark, alpha = 1) {
+            let rgb;
+            if (taxa >= 86) {
+                rgb = isDark ? '96, 165, 250' : '37, 99, 235'; // Azul (86%+)
+            } else if (taxa >= 75) {
+                rgb = isDark ? '52, 211, 153' : '16, 185, 129'; // Verde (75% a 85%)
+            } else if (taxa >= 65) {
+                rgb = isDark ? '251, 191, 36' : '245, 158, 11'; // Amarelo (65% a 74%)
+            } else {
+                rgb = isDark ? '248, 113, 113' : '239, 68, 68'; // Vermelho (<65%)
+            }
+            return `rgba(${rgb}, ${alpha})`;
+        }
+
+        const saudeCicloGeral = computed(() => {
+            if (!cicloAtivo.value || !cicloAtivo.value.blocos) {
+                return { taxa: null, questoes: 0, label: 'Sem dados', corClasse: 'text-slate-400 dark:text-[#94A3B8]' };
+            }
+            const vistoriadas = new Set();
+            let totalQ = 0;
+            let totalA = 0;
+            cicloAtivo.value.blocos.forEach(b => {
+                if (vistoriadas.has(b.disciplina_id)) return;
+                vistoriadas.add(b.disciplina_id);
+                const st = getEstatisticasDisciplina(b.disciplina_id);
+                if (st && st.qtd > 0) {
+                    totalQ += st.qtd;
+                    totalA += st.acertos;
+                }
+            });
+            if (totalQ === 0) {
+                return { taxa: null, questoes: 0, label: 'Sem questões', corClasse: 'text-slate-400 dark:text-[#94A3B8]' };
+            }
+            const taxa = (totalA / totalQ) * 100;
+            let label = 'Crítica';
+            let corClasse = 'text-rose-600 dark:text-rose-400';
+            if (taxa >= 86) {
+                label = 'Excelente';
+                corClasse = 'text-blue-600 dark:text-blue-400';
+            } else if (taxa >= 75) {
+                label = 'Boa';
+                corClasse = 'text-emerald-600 dark:text-emerald-400';
+            } else if (taxa >= 65) {
+                label = 'Atenção';
+                corClasse = 'text-amber-600 dark:text-amber-400';
+            }
+            return {
+                taxa: Number(taxa.toFixed(1)),
+                questoes: totalQ,
+                label,
+                corClasse
+            };
+        });
+
+        const estimativaConclusaoVolta = computed(() => {
+            if (!cicloAtivo.value || !cicloAtivo.value.blocos) return null;
+            const blocosRestantes = cicloAtivo.value.blocos.filter(b => !b.concluido);
+            const minutosRestantes = blocosRestantes.reduce((acc, b) => acc + (b.duracao_minutos || 0), 0);
+
+            const editalAtual = (editais.value || []).find(e => e.id === cicloAtivo.value.edital_id);
+            const discIdsEdital = new Set((editalAtual?.disciplinas || []).map(d => d.id));
+            const sessoesPrep = (sessoes.value || []).filter(s =>
+                discIdsEdital.size > 0 ? discIdsEdital.has(s.disciplina_id) : true
+            );
+
+            const hojeStr = getDataHojeLocal();
+            const [hy, hm, hd] = hojeStr.split('-').map(Number);
+            const dtHoje = new Date(hy, hm - 1, hd);
+
+            let min7d = 0;
+            let min14d = 0;
+            sessoesPrep.forEach(s => {
+                if (!s.data) return;
+                const partes = String(s.data).slice(0, 10).split('-').map(Number);
+                if (partes.length !== 3) return;
+                const dtSess = new Date(partes[0], partes[1] - 1, partes[2]);
+                const diffDias = Math.round((dtHoje - dtSess) / 86400000);
+                if (diffDias >= 0 && diffDias < 7) {
+                    min7d += (s.tempo_estudado_minutos || 0);
+                }
+                if (diffDias >= 0 && diffDias < 14) {
+                    min14d += (s.tempo_estudado_minutos || 0);
+                }
+            });
+
+            const ritmo7dMinDia = min7d / 7;
+            const ritmo14dMinDia = min14d / 14;
+            const ritmoUsadoMinDia = ritmo7dMinDia > 0 ? ritmo7dMinDia : ritmo14dMinDia;
+            const janelaUsada = ritmo7dMinDia > 0 ? '7d' : (ritmo14dMinDia > 0 ? '14d' : null);
+
+            let diasEstimados = null;
+            let dataEstimada = null;
+            if (minutosRestantes > 0 && ritmoUsadoMinDia > 0) {
+                diasEstimados = Math.max(1, Math.ceil(minutosRestantes / ritmoUsadoMinDia));
+                const dtPrev = new Date(dtHoje);
+                dtPrev.setDate(dtPrev.getDate() + diasEstimados);
+                const dd = String(dtPrev.getDate()).padStart(2, '0');
+                const mm = String(dtPrev.getMonth() + 1).padStart(2, '0');
+                dataEstimada = `${dd}/${mm}`;
+            }
+
+            return {
+                concluida: minutosRestantes === 0,
+                minutosRestantes,
+                horasRestantes: formatarHorasDecimais(minutosRestantes / 60),
+                ritmo7dTexto: formatarHorasDecimais(ritmo7dMinDia / 60),
+                ritmo14dTexto: formatarHorasDecimais(ritmo14dMinDia / 60),
+                janelaUsada,
+                diasEstimados,
+                dataEstimada
+            };
+        });
+
+        const custoOportunidadeBlocoAtual = computed(() => {
+            if (!blocoAtual.value || !cicloAtivo.value || !cicloAtivo.value.blocos) return null;
+            const disc = blocoAtual.value.disciplina;
+            if (!disc) return null;
+
+            const editalAtual = (editais.value || []).find(e => e.id === cicloAtivo.value.edital_id);
+            const discsReais = (editalAtual?.disciplinas || []).filter(d => d.categoria !== 'REVISAO_ANKI');
+
+            const ehAnki = disc.categoria === 'REVISAO_ANKI';
+            let pesoProvaPerc = 0;
+            if (!ehAnki && discsReais.length > 0) {
+                const somaQuestoesProva = discsReais.reduce((acc, d) => acc + (d.qtd_questoes_prova || 0), 0);
+                if (somaQuestoesProva > 0) {
+                    const somaPontuacao = discsReais.reduce((acc, d) => acc + ((d.peso_prova || 1) * (d.qtd_questoes_prova || 0)), 0);
+                    pesoProvaPerc = somaPontuacao > 0
+                        ? (((disc.peso_prova || 1) * (disc.qtd_questoes_prova || 0)) / somaPontuacao) * 100
+                        : 0;
+                } else {
+                    const somaPesos = discsReais.reduce((acc, d) => acc + (d.peso_prova || 1), 0);
+                    pesoProvaPerc = somaPesos > 0 ? ((disc.peso_prova || 1) / somaPesos) * 100 : 0;
+                }
+            }
+
+            const totalMinCiclo = cicloAtivo.value.blocos.reduce((acc, b) => acc + (b.duracao_minutos || 0), 0);
+            const minDiscCiclo = cicloAtivo.value.blocos
+                .filter(b => b.disciplina_id === disc.id)
+                .reduce((acc, b) => acc + (b.duracao_minutos || 0), 0);
+            const consumoCicloPerc = totalMinCiclo > 0 ? (minDiscCiclo / totalMinCiclo) * 100 : 0;
+
+            const discIdsEdital = new Set((editalAtual?.disciplinas || []).map(d => d.id));
+            const sessoesEdital = (sessoes.value || []).filter(s =>
+                discIdsEdital.size > 0 ? discIdsEdital.has(s.disciplina_id) : true
+            );
+            const sessoesDisc = sessoesEdital.filter(s => s.disciplina_id === disc.id);
+
+            const minDiscTotal = sessoesDisc.reduce((acc, s) => acc + (s.tempo_estudado_minutos || 0), 0);
+            const minPrepTotal = sessoesEdital.reduce((acc, s) => acc + (s.tempo_estudado_minutos || 0), 0);
+            const qDiscTotal = sessoesDisc.reduce((acc, s) => acc + (s.qtd_questoes_total || 0), 0);
+            const qPrepTotal = sessoesEdital.reduce((acc, s) => acc + (s.qtd_questoes_total || 0), 0);
+
+            const horasDiscPerc = minPrepTotal > 0 ? (minDiscTotal / minPrepTotal) * 100 : 0;
+            const questoesDiscPerc = qPrepTotal > 0 ? (qDiscTotal / qPrepTotal) * 100 : 0;
+
+            let status = 'Equilibrado';
+            let badgeClass = 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30';
+            if (ehAnki) {
+                status = 'Revisão Transversal';
+                badgeClass = 'bg-purple-500/15 text-purple-700 dark:text-purple-300 border-purple-500/30';
+            } else {
+                const diff = consumoCicloPerc - pesoProvaPerc;
+                if (diff > 6) {
+                    status = 'Alto consumo vs. peso';
+                    badgeClass = 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30';
+                } else if (diff < -6) {
+                    status = 'Subalocada vs. peso';
+                    badgeClass = 'bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border-cyan-500/30';
+                }
+            }
+
+            return {
+                ehAnki,
+                blocoMin: blocoAtual.value.duracao_minutos || 60,
+                horasCicloDisc: formatarHorasDecimais(minDiscCiclo / 60),
+                consumoCicloPerc: Number(consumoCicloPerc.toFixed(1)),
+                horasAcumuladasDisc: formatarHorasDecimais(minDiscTotal / 60),
+                horasDiscPerc: Number(horasDiscPerc.toFixed(1)),
+                questoesDiscTotal: qDiscTotal,
+                questoesDiscPerc: Number(questoesDiscPerc.toFixed(1)),
+                pesoProva: disc.peso_prova || 1,
+                qtdQuestoesProva: disc.qtd_questoes_prova || 0,
+                pesoProvaPerc: Number(pesoProvaPerc.toFixed(1)),
+                status,
+                badgeClass
+            };
+        });
+
         const todasDisciplinas = computed(() => {
             const list = [];
             const editalId = cicloAtivo.value?.edital_id || (editais.value.length > 0 ? editais.value[0].id : null);
@@ -3401,38 +3590,33 @@ const app = createApp({
                 if (!cicloAtivo.value || !cicloAtivo.value.blocos) return;
 
                 const isDark = tema.value === 'dark';
-                // Paleta de alta luminosidade para contraste ótimo em fundo escuro (WCAG AA)
-                const palette = isDark
-                    ? ['#60A5FA', '#34D399', '#FBBF24', '#F87171', '#C4B5FD', '#22D3EE', '#38BDF8', '#A78BFA']
-                    : ['#2563EB', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#EC4899', '#06B6D4', '#F97316'];
-
-                const discColors = {};
-                let cIdx = 0;
 
                 const labels = [];
                 const data = [];
                 const colors = [];
                 const borderColors = [];
+                const saudePorBloco = [];
 
                 const currentIndex = cicloAtivo.value.bloco_atual_index;
 
                 cicloAtivo.value.blocos.forEach((b, idx) => {
                     const nome = b.disciplina ? b.disciplina.nome : (getNomeDisciplina(b.disciplina_id) || `Fase ${idx + 1}`);
-                    if (!discColors[nome]) {
-                        discColors[nome] = palette[cIdx % palette.length];
-                        cIdx++;
-                    }
+                    const stats = getEstatisticasDisciplina(b.disciplina_id);
+                    const temQuestoes = stats && stats.qtd > 0;
+                    const taxa = temQuestoes ? stats.taxa_acerto : null;
 
                     labels.push(`Fase ${idx + 1}: ${nome}`);
                     data.push(b.duracao_minutos);
+                    saudePorBloco.push(temQuestoes ? { taxa: Number(taxa.toFixed(1)), qtd: stats.qtd } : null);
 
-                    const baseColor = discColors[nome];
-                    if (idx === currentIndex) {
-                        colors.push(isDark ? '#22D3EE' : baseColor);
+                    if (taxa !== null) {
+                        const alpha = (idx === currentIndex || b.concluido) ? 1 : (isDark ? 0.35 : 0.32);
+                        colors.push(getCorSaudeTaxa(taxa, isDark, alpha));
+                    } else if (idx === currentIndex) {
+                        colors.push(isDark ? '#22D3EE' : '#2563EB');
                     } else if (b.concluido) {
-                        colors.push(baseColor);
+                        colors.push(isDark ? '#64748B' : '#94A3B8');
                     } else {
-                        // Trilho escuro para blocos futuros do ciclo em fundo azul-ardósia
                         colors.push(isDark ? '#162335' : '#E2E8F0');
                     }
                     borderColors.push(isDark ? '#2b4162' : '#ffffff');
@@ -3464,6 +3648,12 @@ const app = createApp({
                                         let label = context.label || '';
                                         if (label) label += ': ';
                                         label += context.parsed + ' min';
+                                        const saude = saudePorBloco[context.dataIndex];
+                                        if (saude) {
+                                            label += ` · Saúde: ${saude.taxa}% (${saude.qtd}q)`;
+                                        } else {
+                                            label += ' · Sem questões';
+                                        }
                                         return label;
                                     }
                                 }
@@ -7413,6 +7603,9 @@ const app = createApp({
             getEstatisticasEdital,
             getTempoEstudadoCicloAtual,
             getTempoTotalCicloAtual,
+            saudeCicloGeral,
+            estimativaConclusaoVolta,
+            custoOportunidadeBlocoAtual,
             getTotaisMatrizSemanal,
             getRankingDisciplinas,
             getDataHojeLocal,
