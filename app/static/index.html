@@ -1001,7 +1001,7 @@
                                     {{ blocoAtual ? blocoAtual.disciplina.nome : 'Progresso do Ciclo' }}
                                 </h3>
 
-                                <div class="flex-1 flex flex-col items-center justify-center py-1 gap-2">
+                                <div class="flex-1 flex items-center justify-center py-1">
                                     <div
                                         :class="(proximoTopicoBlocoAtual && observacaoBlocoAtualCiclo) ? 'max-w-[300px] sm:max-w-[340px] xl:max-w-[360px]' : 'max-w-[195px] sm:max-w-[210px]'"
                                         class="relative w-full mx-auto flex items-center justify-center aspect-square transition-all duration-300">
@@ -1021,11 +1021,15 @@
                                                 cicloAtivo.carga_horaria_semanal }}h</span>
                                         </div>
                                     </div>
+                                </div>
+
+                                <div class="space-y-1.5 pt-2">
                                     <!-- Indicador e Legenda de Saúde do Ciclo -->
-                                    <div class="w-full px-1 space-y-1">
+                                    <div
+                                        class="card-subcard px-3 py-1.5 bg-slate-50 dark:bg-[#162335] rounded-lg border border-slate-100 dark:border-[#3D5A82] space-y-1">
                                         <div class="flex items-center justify-between text-[11px]">
-                                            <span class="font-bold text-slate-500 dark:text-[#CBD5E1]">Saúde do Ciclo</span>
-                                            <span class="font-extrabold" :class="saudeCicloGeral.corClasse">
+                                            <span class="font-semibold text-slate-500 dark:text-[#CBD5E1]">Saúde do Ciclo</span>
+                                            <span class="font-extrabold text-xs" :class="saudeCicloGeral.corClasse">
                                                 {{ saudeCicloGeral.taxa !== null ? (saudeCicloGeral.taxa + '% · ' + saudeCicloGeral.label) : saudeCicloGeral.label }}
                                             </span>
                                         </div>
@@ -1036,9 +1040,6 @@
                                             <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-500 dark:bg-rose-400 inline-block"></span>&lt;65%</span>
                                         </div>
                                     </div>
-                                </div>
-
-                                <div class="space-y-1.5 pt-2">
                                     <div
                                         class="card-subcard flex justify-between px-3 py-1.5 bg-slate-50 dark:bg-[#162335] rounded-lg items-center border border-slate-100 dark:border-[#3D5A82]">
                                         <span class="text-[11px] text-slate-500 dark:text-[#CBD5E1] font-semibold">Voltas Concluídas</span>
