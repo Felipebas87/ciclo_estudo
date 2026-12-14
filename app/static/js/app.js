@@ -1969,8 +1969,16 @@ const app = createApp({
 
         function getTempoTotalCicloAtual() {
             if (!cicloAtivo.value) return '0h';
-            const sessoesCiclo = sessoes.value.filter(s => s.ciclo_id === cicloAtivo.value.id);
-            const totalMins = sessoesCiclo.reduce((acc, s) => acc + s.tempo_estudado_minutos, 0);
+            if (typeof cicloAtivo.value.minutos_acumulados_preparacao === 'number') {
+                return formatarHorasDecimais(cicloAtivo.value.minutos_acumulados_preparacao / 60);
+            }
+            const editalId = cicloAtivo.value.edital_id;
+            const editalAtual = (editais.value || []).find(e => e.id === editalId);
+            const discIds = new Set((editalAtual?.disciplinas || []).map(d => d.id));
+            const sessoesPrep = sessoes.value.filter(s =>
+                discIds.size > 0 ? discIds.has(s.disciplina_id) : s.ciclo_id === cicloAtivo.value.id
+            );
+            const totalMins = sessoesPrep.reduce((acc, s) => acc + s.tempo_estudado_minutos, 0);
             return formatarHorasDecimais(totalMins / 60);
         }
 

@@ -617,7 +617,7 @@
                     <div v-else class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-stretch">
                             <!-- CARD HERO DO BLOCO ATUAL -->
                             <div
-                                class="xl:col-span-6 xl:col-start-1 xl:row-start-1 card-hero-ciclo bg-gradient-to-br from-[#253956] via-[#2b4162] to-[#344f77] text-white rounded-3xl p-4 sm:p-5 shadow-xl relative overflow-hidden flex flex-col justify-between border border-[#4c6f9f]">
+                                class="xl:col-span-6 xl:col-start-1 xl:row-start-1 card-hero-ciclo bg-gradient-to-br from-[#253956] via-[#2b4162] to-[#344f77] text-white rounded-3xl p-4 sm:p-5 shadow-xl relative overflow-hidden flex flex-col border border-[#4c6f9f]">
                                 <div>
                                     <!-- BARRA DE METADADOS SUPERIOR -->
                                     <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -951,9 +951,9 @@
                                     {{ blocoAtual ? blocoAtual.disciplina.nome : 'Progresso do Ciclo' }}
                                 </h3>
 
-                                <div class="flex-1 flex items-center justify-center py-2">
+                                <div class="flex-1 flex items-center justify-center py-1">
                                     <div
-                                        :class="(proximoTopicoBlocoAtual && observacaoBlocoAtualCiclo) ? 'max-w-[300px] sm:max-w-[340px] xl:max-w-[360px]' : 'max-w-[250px] sm:max-w-[270px]'"
+                                        :class="(proximoTopicoBlocoAtual && observacaoBlocoAtualCiclo) ? 'max-w-[300px] sm:max-w-[340px] xl:max-w-[360px]' : 'max-w-[195px] sm:max-w-[210px]'"
                                         class="relative w-full mx-auto flex items-center justify-center aspect-square transition-all duration-300">
                                         <canvas id="chartCicloDonut"></canvas>
                                         <div
@@ -978,7 +978,7 @@
                                         class="card-subcard flex justify-between px-3 py-1.5 bg-slate-50 dark:bg-[#162335] rounded-lg items-center border border-slate-100 dark:border-[#3D5A82]">
                                         <span class="text-[11px] text-slate-500 dark:text-[#CBD5E1] font-semibold">Voltas Concluídas</span>
                                         <span class="text-xs font-extrabold text-slate-900 dark:text-[#F8FAFC]">{{
-                                            cicloAtivo.voltas_completas }}</span>
+                                            cicloAtivo.voltas_completas_preparacao ?? cicloAtivo.voltas_completas }}</span>
                                     </div>
                                     <div
                                         class="card-subcard flex justify-between px-3 py-1.5 bg-slate-50 dark:bg-[#162335] rounded-lg items-center border border-slate-100 dark:border-[#3D5A82]">
@@ -1303,9 +1303,40 @@
                                     </div>
                                 </div>
 
+                                <!-- 6. SUBCARD: ESTRATÉGIA & RITMO ATÉ A PROVA -->
+                                <div class="card-subcard bg-slate-50 dark:bg-[#162335] rounded-2xl p-3.5 border border-slate-100 dark:border-[#3D5A82] flex-1 flex flex-col justify-between gap-2 text-xs">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span class="text-[11px] font-bold text-slate-400 dark:text-[#94A3B8] uppercase tracking-wider flex items-center">
+                                            <i :class="zonaProva ? zonaProva.iconeAlerta : 'fa-solid fa-route text-blue-400'" class="mr-1.5"></i>
+                                            Estratégia & Ritmo
+                                        </span>
+                                        <span v-if="cicloAtivo" class="text-[10.5px] font-extrabold text-blue-600 dark:text-[#22D3EE]">
+                                            {{ cicloAtivo.carga_horaria_semanal }}h/sem
+                                        </span>
+                                    </div>
+                                    <div class="grid grid-cols-2 gap-2">
+                                        <div class="rounded-xl bg-white dark:bg-[#0E1622] border border-slate-200/80 dark:border-[#2A3F5F] px-2.5 py-1.5">
+                                            <div class="text-[10px] font-semibold text-slate-400 dark:text-[#94A3B8]">Tópicos Restantes</div>
+                                            <div class="text-sm font-black text-slate-800 dark:text-[#F8FAFC] font-mono-timer">
+                                                {{ Math.max(0, (estatisticasEditalAtivo.topicos_total || 0) - (estatisticasEditalAtivo.topicos_vistos || 0)) }}
+                                            </div>
+                                        </div>
+                                        <div class="rounded-xl bg-white dark:bg-[#0E1622] border border-slate-200/80 dark:border-[#2A3F5F] px-2.5 py-1.5">
+                                            <div class="text-[10px] font-semibold text-slate-400 dark:text-[#94A3B8]">Conclusão Edital</div>
+                                            <div class="text-sm font-black text-blue-600 dark:text-[#60A5FA] font-mono-timer">
+                                                {{ percentualGlobalEdital }}%
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <p v-if="zonaProva && zonaProva.orientacoes && zonaProva.orientacoes.length"
+                                        class="text-[11px] text-slate-600 dark:text-[#CBD5E1] font-medium leading-snug">
+                                        <i class="fa-solid fa-bullseye text-amber-500 mr-1 text-[10px]"></i>{{ zonaProva.orientacoes[0] }}
+                                    </p>
+                                </div>
+
                                 <!-- BOTÃO INSIGHTS DE IA (COACH DE ESTUDOS) -->
                                 <button @click="abrirModalInsightsIA()"
-                                    class="mt-auto w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-amber-500/15 via-amber-500/10 to-indigo-500/15 hover:from-amber-500/25 hover:via-amber-500/15 hover:to-indigo-500/25 text-slate-800 dark:text-[#F8FAFC] font-bold text-xs border border-amber-500/30 dark:border-amber-400/35 shadow-xs hover:shadow-md transition-all flex items-center justify-between active:scale-98 group cursor-pointer"
+                                    class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-amber-500/15 via-amber-500/10 to-indigo-500/15 hover:from-amber-500/25 hover:via-amber-500/15 hover:to-indigo-500/25 text-slate-800 dark:text-[#F8FAFC] font-bold text-xs border border-amber-500/30 dark:border-amber-400/35 shadow-xs hover:shadow-md transition-all flex items-center justify-between active:scale-98 group cursor-pointer"
                                     title="Abrir diagnóstico inteligente e orientações do Coach de IA">
                                     <div class="flex items-center gap-2">
                                         <span class="w-6 h-6 rounded-lg bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center text-xs group-hover:scale-110 transition-transform">

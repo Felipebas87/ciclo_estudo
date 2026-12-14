@@ -54,6 +54,8 @@ class CicloResponse(BaseModel):
     numero_ciclo: int
     cor_hex: str
     voltas_completas: int
+    voltas_completas_preparacao: int = 0
+    minutos_acumulados_preparacao: int = 0
     data_criacao: datetime
     config_ciclo_json: Optional[str] = None
     blocos: List[BlocoCicloResponse] = []

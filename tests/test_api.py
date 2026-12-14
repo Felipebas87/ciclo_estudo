@@ -447,6 +447,72 @@ def test_gemini_key_env_and_db_persistence(monkeypatch):
     assert "resumo_executivo" in insights_data
 
 
+def test_totais_preparacao_persistem_ao_gerar_novo_ciclo():
+    res_edital = client.post("/api/editais", json={
+        "nome": "Edital Preparacao Continua",
+        "disciplinas": [
+            {"nome": "Matemática Financeira", "categoria": "EXATAS_LOGICA", "peso_prova": 2.0, "relevancia_dificuldade": 3},
+            {"nome": "Português", "categoria": "TEORICA_DIREITO", "peso_prova": 2.0, "relevancia_dificuldade": 3},
+        ]
+    })
+    assert res_edital.status_code == 200
+    edital = res_edital.json()
+    edital_id = edital["id"]
+    disc_id = edital["disciplinas"][0]["id"]
+
+    # Gera ciclo 1 com blocos (inclui bloco automático de Revisão Anki)
+    res_c1 = client.post("/api/ciclos/gerar", json={
+        "edital_id": edital_id,
+        "carga_horaria_semanal": 2,
+        "duracao_bloco_minutos": 60,
+    })
+    assert res_c1.status_code == 200
+    c1 = res_c1.json()
+    qtd_blocos_c1 = len(c1["blocos"])
+    assert qtd_blocos_c1 >= 2
+
+    # Registra sessões e avança todos os blocos para completar 1 volta no ciclo 1
+    for bloco in c1["blocos"]:
+        res_s = client.post("/api/sessoes", json={
+            "disciplina_id": bloco["disciplina_id"],
+            "bloco_ciclo_id": bloco["id"],
+            "tempo_estudado_minutos": 90,
+            "avancar_ciclo": True,
+        })
+        assert res_s.status_code == 200
+
+    res_ativo_c1 = client.get("/api/ciclos/ativo")
+    assert res_ativo_c1.status_code == 200
+    ativo_c1 = res_ativo_c1.json()
+    assert ativo_c1["voltas_completas"] == 1
+    assert ativo_c1["voltas_completas_preparacao"] == 1
+    assert ativo_c1["minutos_acumulados_preparacao"] == 90 * qtd_blocos_c1
+
+    # Gera novo ciclo (ciclo 2) na mesma preparação
+    res_c2 = client.post("/api/ciclos/gerar", json={
+        "edital_id": edital_id,
+        "carga_horaria_semanal": 2,
+        "duracao_bloco_minutos": 60,
+    })
+    assert res_c2.status_code == 200
+
+    # Registra nova sessão de 30min no ciclo 2
+    res_s2 = client.post("/api/sessoes", json={
+        "disciplina_id": disc_id,
+        "tempo_estudado_minutos": 30,
+        "avancar_ciclo": False,
+    })
+    assert res_s2.status_code == 200
+
+    res_ativo_c2 = client.get("/api/ciclos/ativo")
+    assert res_ativo_c2.status_code == 200
+    ativo_c2 = res_ativo_c2.json()
+    assert ativo_c2["voltas_completas"] == 0
+    assert ativo_c2["voltas_completas_preparacao"] == 1
+    assert ativo_c2["minutos_acumulados_preparacao"] == (90 * qtd_blocos_c1) + 30
+
+
+
 
 
 

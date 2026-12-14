@@ -1,5 +1,6 @@
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import func
 from sqlalchemy.orm import Session, selectinload, joinedload
 from app.database import get_db
 from app.models.ciclo import CicloEstudos, BlocoCiclo
@@ -30,7 +31,24 @@ def _ciclo_eager_options():
     )
 
 def _enriquecer_ciclo_com_topicos_trilha(db: Session, ciclo: Optional[CicloEstudos]) -> Optional[CicloEstudos]:
-    if not ciclo or not ciclo.blocos:
+    if not ciclo:
+        return ciclo
+
+    total_voltas_prep = (
+        db.query(func.coalesce(func.sum(CicloEstudos.voltas_completas), 0))
+        .filter(CicloEstudos.edital_id == ciclo.edital_id)
+        .scalar()
+    )
+    total_minutos_prep = (
+        db.query(func.coalesce(func.sum(SessaoEstudo.tempo_estudado_minutos), 0))
+        .join(Disciplina, SessaoEstudo.disciplina_id == Disciplina.id)
+        .filter(Disciplina.edital_id == ciclo.edital_id)
+        .scalar()
+    )
+    ciclo.voltas_completas_preparacao = int(total_voltas_prep or 0)
+    ciclo.minutos_acumulados_preparacao = int(total_minutos_prep or 0)
+
+    if not ciclo.blocos:
         return ciclo
     reparar_progresso_volta_ciclo(db, ciclo)
     sessoes = (
