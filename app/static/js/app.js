@@ -901,282 +901,6 @@ const app = createApp({
             };
         });
 
-        const sequenciaDiasEstudados = computed(() => {
-            const lista = sessoes.value || [];
-            if (lista.length === 0) return 0;
-
-            const editalId = cicloAtivo.value?.edital_id;
-            const editalAtual = editalId ? (editais.value || []).find(e => e.id === editalId) : null;
-            const discIds = new Set((editalAtual?.disciplinas || []).map(d => d.id));
-
-            const datasSet = new Set();
-            lista.forEach(s => {
-                if (!s.data) return;
-                if (discIds.size > 0 && !discIds.has(s.disciplina_id)) return;
-                datasSet.add(String(s.data).slice(0, 10));
-            });
-            if (datasSet.size === 0) return 0;
-
-            const hojeStr = getDataHojeLocal();
-            const [hy, hm, hd] = hojeStr.split('-').map(Number);
-            const dt = new Date(hy, hm - 1, hd);
-            const fmt = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-
-            if (!datasSet.has(fmt(dt))) {
-                dt.setDate(dt.getDate() - 1);
-            }
-            let streak = 0;
-            while (datasSet.has(fmt(dt))) {
-                streak++;
-                dt.setDate(dt.getDate() - 1);
-            }
-            return streak;
-        });
-
-        const periodoEvolucaoBloco = ref(7);
-
-        const aderenciaSemanaPerc = computed(() => {
-            const lista = sessoes.value || [];
-            if (lista.length === 0) return 0;
-            const editalId = cicloAtivo.value?.edital_id;
-            const editalAtual = editalId ? (editais.value || []).find(e => e.id === editalId) : null;
-            const discIds = new Set((editalAtual?.disciplinas || []).map(d => d.id));
-
-            const hojeStr = getDataHojeLocal();
-            const [hy, hm, hd] = hojeStr.split('-').map(Number);
-            const dtHoje = new Date(hy, hm - 1, hd);
-            const dias7d = new Set();
-
-            lista.forEach(s => {
-                if (!s.data) return;
-                if (discIds.size > 0 && !discIds.has(s.disciplina_id)) return;
-                const p = String(s.data).slice(0, 10).split('-').map(Number);
-                if (p.length !== 3) return;
-                const dtSess = new Date(p[0], p[1] - 1, p[2]);
-                const diff = Math.round((dtHoje - dtSess) / 86400000);
-                if (diff >= 0 && diff < 7) {
-                    dias7d.add(String(s.data).slice(0, 10));
-                }
-            });
-            return Math.min(100, Math.round((dias7d.size / 7) * 100));
-        });
-
-        const aproveitamentoBlocoAtualDetalhado = computed(() => {
-            if (!blocoAtual.value) return null;
-            const discId = blocoAtual.value.disciplina_id;
-            const st = getEstatisticasDisciplina(discId);
-            const total = st.qtd || 0;
-            const acertos = st.acertos || 0;
-            const erros = Math.max(0, total - acertos);
-            const taxa = Number((st.taxa_acerto || 0).toFixed(1));
-
-            const sessoesDisc = (sessoes.value || []).filter(s => s.disciplina_id === discId);
-            const totalMinDisc = sessoesDisc.reduce((acc, s) => acc + (s.tempo_estudado_minutos || 0), 0);
-            const minPorQ = total > 0 && totalMinDisc > 0 ? (totalMinDisc / total) : null;
-
-            let corStroke = 'text-rose-500 dark:text-rose-400';
-            if (taxa >= 86) corStroke = 'text-blue-600 dark:text-blue-400';
-            else if (taxa >= 75) corStroke = 'text-emerald-500 dark:text-[#34D399]';
-            else if (taxa >= 65) corStroke = 'text-amber-500 dark:text-amber-400';
-
-            const circ = 276.46; // 2 * PI * 44
-            const dashOffset = circ - (circ * Math.min(100, taxa) / 100);
-
-            return {
-                total,
-                acertos,
-                erros,
-                taxa,
-                tempoMedioTexto: minPorQ !== null ? `~ ${minPorQ.toFixed(1)} min/q` : '—',
-                corStroke,
-                circ,
-                dashOffset
-            };
-        });
-
-        const evolucaoDesempenhoBloco = computed(() => {
-            const dias = Number(periodoEvolucaoBloco.value) || 7;
-            const discId = blocoAtual.value?.disciplina_id;
-            const editalId = cicloAtivo.value?.edital_id;
-            const editalAtual = editalId ? (editais.value || []).find(e => e.id === editalId) : null;
-            const discIds = new Set((editalAtual?.disciplinas || []).map(d => d.id));
-
-            const hojeStr = getDataHojeLocal();
-            const [hy, hm, hd] = hojeStr.split('-').map(Number);
-            const dtHoje = new Date(hy, hm - 1, hd);
-            const nomesDia = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
-            const fmtIso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-
-            const filtrar = (apenasDisc) => {
-                const porDia = {};
-                (sessoes.value || []).forEach(s => {
-                    if (!s.data || !(s.qtd_questoes_total > 0)) return;
-                    if (apenasDisc && s.disciplina_id !== discId) return;
-                    if (!apenasDisc && discIds.size > 0 && !discIds.has(s.disciplina_id)) return;
-                    const iso = String(s.data).slice(0, 10);
-                    if (!porDia[iso]) porDia[iso] = { q: 0, a: 0 };
-                    porDia[iso].q += (s.qtd_questoes_total || 0);
-                    porDia[iso].a += (s.qtd_acertos || 0);
-                });
-                return porDia;
-            };
-
-            let mapaDias = filtrar(true);
-            let escopo = 'Disciplina';
-            const chavesDiscNoPeriodo = Object.keys(mapaDias).filter(iso => {
-                const p = iso.split('-').map(Number);
-                const diff = Math.round((dtHoje - new Date(p[0], p[1] - 1, p[2])) / 86400000);
-                return diff >= 0 && diff < dias;
-            });
-            if (chavesDiscNoPeriodo.length < 2) {
-                mapaDias = filtrar(false);
-                escopo = 'Geral';
-            }
-
-            const rawPoints = [];
-            let ultimaTaxa = null;
-            for (let i = dias - 1; i >= 0; i--) {
-                const d = new Date(dtHoje);
-                d.setDate(d.getDate() - i);
-                const iso = fmtIso(d);
-                const label = dias <= 7 ? nomesDia[d.getDay()] : `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
-                const info = mapaDias[iso];
-                if (info && info.q > 0) {
-                    const taxa = Number(((info.a / info.q) * 100).toFixed(1));
-                    ultimaTaxa = taxa;
-                    rawPoints.push({ iso, label, taxa, q: info.q, temDado: true });
-                } else {
-                    rawPoints.push({ iso, label, taxa: ultimaTaxa, q: 0, temDado: false });
-                }
-            }
-
-            // Se não houver sessões com questões na janela de dias, usa as últimas sessões reais com questões
-            let pontosValidos = [];
-            const temDadosNaJanela = rawPoints.some(p => p.temDado);
-            if (temDadosNaJanela) {
-                const primeiraTaxa = rawPoints.find(p => p.taxa !== null)?.taxa ?? 0;
-                pontosValidos = rawPoints.map(p => ({ ...p, taxa: p.taxa !== null ? p.taxa : primeiraTaxa }));
-            } else {
-                // Pega as últimas N datas reais com questões (primeiro da disciplina, depois do edital)
-                let mapaFallback = filtrar(true);
-                escopo = 'Disciplina';
-                let datasDisp = Object.keys(mapaFallback).sort();
-                if (datasDisp.length < 2) {
-                    mapaFallback = filtrar(false);
-                    escopo = 'Geral';
-                    datasDisp = Object.keys(mapaFallback).sort();
-                }
-                const limitePts = Math.min(dias, 12);
-                const recentes = datasDisp.slice(-limitePts);
-                pontosValidos = recentes.map(iso => {
-                    const info = mapaFallback[iso];
-                    const p = iso.split('-');
-                    const label = p.length === 3 ? `${p[2]}/${p[1]}` : iso;
-                    const taxa = info && info.q > 0 ? Number(((info.a / info.q) * 100).toFixed(1)) : 0;
-                    return { iso, label, taxa, q: info?.q || 0, temDado: true };
-                });
-            }
-
-            // Coordenadas SVG largas (viewBox 400 x 125) para preencher todo o card
-            const xMin = 32, xMax = 386, yTop = 18, yBot = 100;
-            const n = pontosValidos.length;
-            const pontos = pontosValidos.map((p, idx) => {
-                const x = n > 1 ? xMin + (idx / (n - 1)) * (xMax - xMin) : (xMin + xMax) / 2;
-                const y = yBot - (Math.min(100, Math.max(0, p.taxa)) / 100) * (yBot - yTop);
-                return { ...p, x: Number(x.toFixed(1)), y: Number(y.toFixed(1)) };
-            });
-
-            const linePath = pontos.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ');
-            const areaPath = pontos.length > 0
-                ? `${linePath} L ${pontos[pontos.length - 1].x} ${yBot} L ${pontos[0].x} ${yBot} Z`
-                : '';
-
-            const ultimoPonto = pontos.length > 0 ? pontos[pontos.length - 1] : null;
-            const step = Math.max(1, Math.ceil(n / 7));
-            const labelsX = pontos.filter((_, i) => i % step === 0 || i === n - 1);
-
-            return {
-                escopo,
-                pontos,
-                labelsX,
-                linePath,
-                areaPath,
-                ultimoPonto,
-                temHistorico: pontos.length > 0
-            };
-        });
-
-        const ritmoEstudosCard = computed(() => {
-            const lista = sessoes.value || [];
-            const editalId = cicloAtivo.value?.edital_id;
-            const editalAtual = editalId ? (editais.value || []).find(e => e.id === editalId) : null;
-            const discIds = new Set((editalAtual?.disciplinas || []).map(d => d.id));
-
-            const hojeStr = getDataHojeLocal();
-            const [hy, hm, hd] = hojeStr.split('-').map(Number);
-            const dtHoje = new Date(hy, hm - 1, hd);
-
-            let min7d = 0;
-            lista.forEach(s => {
-                if (!s.data) return;
-                if (discIds.size > 0 && !discIds.has(s.disciplina_id)) return;
-                const p = String(s.data).slice(0, 10).split('-').map(Number);
-                if (p.length !== 3) return;
-                const diff = Math.round((dtHoje - new Date(p[0], p[1] - 1, p[2])) / 86400000);
-                if (diff >= 0 && diff < 7) {
-                    min7d += (s.tempo_estudado_minutos || 0);
-                }
-            });
-
-            const h = Math.floor(min7d / 60);
-            const m = Math.round(min7d % 60);
-            const metaSemanal = Number(cicloAtivo.value?.carga_horaria_semanal || 20);
-            const horas7d = min7d / 60;
-            const percMeta = metaSemanal > 0 ? Math.min(100, Math.round((horas7d / metaSemanal) * 100)) : 0;
-
-            return {
-                tempoFormatado: `${h}h:${String(m).padStart(2, '0')}min`,
-                metaSemanal,
-                percMeta,
-                metaAtingida: horas7d >= metaSemanal
-            };
-        });
-
-        const proximoBlocoMeta = computed(() => {
-            if (!cicloAtivo.value || !cicloAtivo.value.blocos || cicloAtivo.value.blocos.length === 0) return null;
-            const blocos = cicloAtivo.value.blocos;
-            const nextIdx = ((cicloAtivo.value.bloco_atual_index || 0) + 1) % blocos.length;
-            const b = blocos[nextIdx];
-            return {
-                idx: nextIdx,
-                numero: nextIdx + 1,
-                nome: b.disciplina ? b.disciplina.nome : getNomeDisciplina(b.disciplina_id),
-                duracao: b.duracao_minutos || 60
-            };
-        });
-
-        const deltaGlobalMes = computed(() => {
-            const globalPerc = Number(dashboardData.value?.metricas_gerais?.percentual_acerto_geral || 0);
-            const mesPerc = Number(aproveitamentoUltimoMes.value?.perc || 0);
-            if (!aproveitamentoUltimoMes.value?.total) return null;
-            return Number((mesPerc - globalPerc).toFixed(1));
-        });
-
-        const mensagemMotivacionalBloco = computed(() => {
-            const streak = sequenciaDiasEstudados.value || 0;
-            const taxa = aproveitamentoBlocoAtualDetalhado.value?.taxa || 0;
-            if (taxa >= 86) {
-                return { titulo: 'Excelente domínio nesta matéria!', sub: 'Continue mantendo a consistência para consolidar sua aprovação. 🚀' };
-            }
-            if (streak >= 5) {
-                return { titulo: `Você está indo muito bem! (${streak} dias seguidos)`, sub: 'Mantenha o ritmo para alcançar seus objetivos. 💪' };
-            }
-            if (taxa >= 75) {
-                return { titulo: 'Você está indo muito bem!', sub: 'Mantenha o ritmo para alcançar seus objetivos. 💪' };
-            }
-            return { titulo: 'Cada bloco conta na sua evolução!', sub: 'Foque nos erros e revisões para subir seu aproveitamento. 🎯' };
-        });
-
         const estimativaConclusaoVolta = computed(() => {
             if (!cicloAtivo.value || !cicloAtivo.value.blocos) return null;
             const blocosRestantes = cicloAtivo.value.blocos.filter(b => !b.concluido);
@@ -1241,7 +965,6 @@ const app = createApp({
             const disc = blocoAtual.value.disciplina;
             if (!disc) return null;
 
-            const discId = blocoAtual.value.disciplina_id;
             const editalAtual = (editais.value || []).find(e => e.id === cicloAtivo.value.edital_id);
             const discsReais = (editalAtual?.disciplinas || []).filter(d => d.categoria !== 'REVISAO_ANKI');
 
@@ -1262,7 +985,7 @@ const app = createApp({
 
             const totalMinCiclo = cicloAtivo.value.blocos.reduce((acc, b) => acc + (b.duracao_minutos || 0), 0);
             const minDiscCiclo = cicloAtivo.value.blocos
-                .filter(b => b.disciplina_id === discId)
+                .filter(b => b.disciplina_id === disc.id)
                 .reduce((acc, b) => acc + (b.duracao_minutos || 0), 0);
             const consumoCicloPerc = totalMinCiclo > 0 ? (minDiscCiclo / totalMinCiclo) * 100 : 0;
 
@@ -1270,7 +993,7 @@ const app = createApp({
             const sessoesEdital = (sessoes.value || []).filter(s =>
                 discIdsEdital.size > 0 ? discIdsEdital.has(s.disciplina_id) : true
             );
-            const sessoesDisc = sessoesEdital.filter(s => s.disciplina_id === discId);
+            const sessoesDisc = sessoesEdital.filter(s => s.disciplina_id === disc.id);
 
             const minDiscTotal = sessoesDisc.reduce((acc, s) => acc + (s.tempo_estudado_minutos || 0), 0);
             const minPrepTotal = sessoesEdital.reduce((acc, s) => acc + (s.tempo_estudado_minutos || 0), 0);
@@ -2410,20 +2133,11 @@ const app = createApp({
                     break;
                 }
             }
-            let topicos_vistos = 0;
-            let topicos_total = 0;
             if (disciplina && disciplina.topicos && disciplina.topicos.length > 0) {
-                topicos_total = disciplina.topicos.length;
+                const topicosId = disciplina.topicos.map(t => t.id);
                 const topicosVistos = new Set(sessoesDisc.filter(s => s.topico_id !== null && s.topico_id !== undefined).map(s => s.topico_id));
-                disciplina.topicos.forEach(t => {
-                    if (t.concluido) topicosVistos.add(t.id);
-                });
-                topicos_vistos = topicosVistos.size;
-                perc_vistos = (topicos_vistos / topicos_total) * 100;
+                perc_vistos = (topicosVistos.size / topicosId.length) * 100;
             }
-
-            const horasLocal = sessoesDisc.reduce((acc, s) => acc + (s.tempo_estudado_minutos || 0), 0) / 60;
-            const horasDisc = d && d.horas_estudadas !== undefined ? d.horas_estudadas : horasLocal;
 
             return {
                 qtd,
@@ -2433,10 +2147,7 @@ const app = createApp({
                 perc,
                 taxa_acerto: perc,
                 percentual_acerto: perc,
-                perc_vistos,
-                topicos_vistos,
-                topicos_total,
-                horas: formatarHorasDecimais(horasDisc)
+                perc_vistos
             };
         }
 
@@ -7938,15 +7649,6 @@ const app = createApp({
             getTempoEstudadoCicloAtual,
             getTempoTotalCicloAtual,
             saudeCicloGeral,
-            sequenciaDiasEstudados,
-            periodoEvolucaoBloco,
-            aderenciaSemanaPerc,
-            aproveitamentoBlocoAtualDetalhado,
-            evolucaoDesempenhoBloco,
-            ritmoEstudosCard,
-            proximoBlocoMeta,
-            deltaGlobalMes,
-            mensagemMotivacionalBloco,
             estimativaConclusaoVolta,
             custoOportunidadeBlocoAtual,
             getTotaisMatrizSemanal,

@@ -623,70 +623,88 @@
                                     <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                                         <div class="flex flex-wrap gap-2 items-center">
                                             <span
-                                                class="px-3 py-1 bg-blue-500/20 text-blue-200 rounded-full text-xs font-bold border border-blue-400/30 flex items-center gap-1.5">
-                                                <i class="fa-solid fa-book-open text-[10px]"></i>
-                                                Bloco #{{ (cicloAtivo.bloco_atual_index + 1) }} de {{ cicloAtivo.blocos.length }}
+                                                class="px-3 py-1 bg-blue-500/20 text-blue-300 rounded-full text-xs font-bold border border-blue-400/30 uppercase tracking-wider">
+                                                Bloco #{{ (cicloAtivo.bloco_atual_index + 1) }} de {{
+                                                cicloAtivo.blocos.length }}
                                             </span>
                                             <span
                                                 class="hero-pill px-2.5 py-1 bg-slate-800/90 dark:bg-[#162234]/90 rounded-full text-xs font-semibold text-slate-300 dark:text-[#E2E8F0] border border-slate-700 dark:border-[#3d5a82]">
-                                                <i class="fa-regular fa-clock text-blue-400 mr-1.5"></i> Meta: {{ blocoAtual?.duracao_minutos }} min
+                                                <i class="fa-regular fa-clock text-blue-400 mr-1.5"></i> Meta: {{
+                                                blocoAtual?.duracao_minutos }} min
                                             </span>
                                         </div>
                                         <span
-                                            class="hero-pill text-xs text-slate-300 dark:text-[#E2E8F0] font-semibold px-3 py-1 bg-slate-800/90 dark:bg-[#162234]/90 border border-slate-700 dark:border-[#3d5a82] rounded-full flex items-center gap-1.5">
-                                            <i class="fa-solid fa-trophy text-amber-400 text-[11px]"></i>{{ cicloAtivo.nome }}
+                                            class="hero-pill text-xs text-slate-300 dark:text-[#E2E8F0] font-semibold px-3 py-1 bg-slate-800/90 dark:bg-[#162234]/90 border border-slate-700 dark:border-[#3d5a82] rounded-lg">
+                                            <i class="fa-solid fa-bookmark text-indigo-400 mr-1.5"></i>{{
+                                            cicloAtivo.nome }}
                                         </span>
                                     </div>
 
                                     <div v-if="blocoAtual" class="mt-2">
-                                        <!-- CABEÇALHO DA MATÉRIA COM ÍCONE ALVO -->
-                                        <div class="flex items-center gap-3 mb-3">
-                                            <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-rose-500 via-red-500 to-blue-600 text-white flex items-center justify-center shadow-md flex-shrink-0 border border-white/20">
-                                                <i class="fa-solid fa-bullseye text-xl"></i>
-                                            </div>
-                                            <div class="min-w-0 flex-1">
-                                                <div class="text-[11px] font-bold uppercase tracking-wider mb-0.5 flex flex-wrap items-center gap-1.5">
-                                                    <span :class="blocoAtual.disciplina.grupo_conhecimento === 'BASICOS' ? 'text-blue-400' : 'text-teal-400'">
-                                                        {{ blocoAtual.disciplina.grupo_conhecimento === 'BASICOS' ? 'Conhecimentos Básicos' : 'Conhecimentos Específicos' }}
-                                                    </span>
-                                                    <span class="text-slate-500 dark:text-slate-400">•</span>
-                                                    <span v-if="blocoAtual.disciplina.categoria === 'EXATAS_LOGICA'" class="text-amber-400">
-                                                        <i class="fa-solid fa-microchip mr-0.5"></i> Prática / Exatas
-                                                    </span>
-                                                    <span v-else-if="blocoAtual.disciplina.categoria === 'REVISAO_ANKI'" class="text-purple-400">
-                                                        <i class="fa-solid fa-layer-group mr-0.5"></i> Revisão Espaçada
-                                                    </span>
-                                                    <span v-else class="text-emerald-400">
-                                                        <i class="fa-solid fa-scale-balanced mr-0.5"></i> Teórica
-                                                    </span>
-                                                    <span class="text-slate-500 dark:text-slate-400">•</span>
-                                                    <span class="text-amber-300 font-extrabold">Peso {{ blocoAtual.disciplina.peso_prova }}</span>
-                                                </div>
-                                                <h2 class="text-xl sm:text-2xl font-black text-white dark:text-[#F8FAFC] tracking-tight leading-tight truncate"
-                                                    :title="blocoAtual.disciplina.nome">
-                                                    {{ blocoAtual.disciplina.nome }}
-                                                </h2>
-                                            </div>
+                                        <!-- CLASSIFICAÇÃO DA DISCIPLINA -->
+                                        <div
+                                            class="text-xs font-bold uppercase tracking-wider mb-1.5 flex flex-wrap items-center gap-2">
+                                            <span
+                                                :class="blocoAtual.disciplina.grupo_conhecimento === 'BASICOS' ? 'text-blue-400' : 'text-teal-400'">
+                                                {{ blocoAtual.disciplina.grupo_conhecimento === 'BASICOS' ?
+                                                'Conhecimentos Básicos' : 'Conhecimentos Específicos' }}
+                                            </span>
+                                            <span class="text-slate-500 dark:text-slate-400">•</span>
+                                            <span v-if="blocoAtual.disciplina.categoria === 'EXATAS_LOGICA'"
+                                                class="text-amber-400"><i class="fa-solid fa-microchip mr-1"></i>
+                                                Prática / Exatas</span>
+                                            <span v-else-if="blocoAtual.disciplina.categoria === 'REVISAO_ANKI'"
+                                                class="text-purple-400"><i class="fa-solid fa-layer-group mr-1"></i>
+                                                Revisão Espaçada</span>
+                                            <span v-else class="text-emerald-400"><i
+                                                    class="fa-solid fa-scale-balanced mr-1"></i> Teórica</span>
+                                            <span class="text-slate-500 dark:text-slate-400">•</span>
+                                            <span class="text-slate-300 dark:text-[#E2E8F0]"><i
+                                                    class="fa-solid fa-weight-hanging text-amber-400/80 mr-1"></i> Peso
+                                                {{ blocoAtual.disciplina.peso_prova }}</span>
                                         </div>
 
-                                        <!-- 4 PILLS RÁPIDAS (SEQUÊNCIA, ADERÊNCIA, % ACERTO, JÁ VISTO) -->
-                                        <div class="mb-3.5 grid grid-cols-2 sm:grid-cols-4 gap-2">
-                                            <div class="hero-pill px-2.5 py-1.5 bg-slate-100/90 dark:bg-[#162234]/90 rounded-xl text-[11px] font-semibold text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-[#3d5a82] flex items-center gap-1.5 truncate">
-                                                <i class="fa-solid fa-bolt text-purple-500 dark:text-purple-400 shrink-0"></i>
-                                                <span class="truncate">Sequência: <strong class="font-black text-slate-900 dark:text-white">{{ sequenciaDiasEstudados }} {{ sequenciaDiasEstudados === 1 ? 'dia' : 'dias' }}</strong> 🔥</span>
-                                            </div>
-                                            <div class="hero-pill px-2.5 py-1.5 bg-slate-100/90 dark:bg-[#162234]/90 rounded-xl text-[11px] font-semibold text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-[#3d5a82] flex items-center gap-1.5 truncate">
-                                                <i class="fa-solid fa-circle-check text-emerald-500 dark:text-emerald-400 shrink-0"></i>
-                                                <span class="truncate">Ritmo 7d: <strong class="font-black text-emerald-600 dark:text-emerald-400">{{ aderenciaSemanaPerc }}%</strong></span>
-                                            </div>
-                                            <div class="hero-pill px-2.5 py-1.5 bg-slate-100/90 dark:bg-[#162234]/90 rounded-xl text-[11px] font-semibold text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-[#3d5a82] flex items-center gap-1.5 truncate">
-                                                <i class="fa-solid fa-bullseye text-blue-500 dark:text-blue-400 shrink-0"></i>
-                                                <span class="truncate">% Acerto: <strong class="font-black text-slate-900 dark:text-white">{{ (getEstatisticasDisciplina(blocoAtual.disciplina_id)?.taxa_acerto || 0).toFixed(1) }}%</strong></span>
-                                            </div>
-                                            <div class="hero-pill px-2.5 py-1.5 bg-slate-100/90 dark:bg-[#162234]/90 rounded-xl text-[11px] font-semibold text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-[#3d5a82] flex items-center gap-1.5 truncate">
-                                                <i class="fa-solid fa-eye text-indigo-500 dark:text-indigo-400 shrink-0"></i>
-                                                <span class="truncate">Já Visto: <strong class="font-black text-slate-900 dark:text-white">{{ (getEstatisticasDisciplina(blocoAtual.disciplina_id)?.perc_vistos || 0).toFixed(1) }}%</strong></span>
-                                            </div>
+                                        <!-- NOME DA MATÉRIA (AUMENTADO CONFORME PEDIDO) -->
+                                        <h2
+                                            class="text-2xl sm:text-3xl font-black text-white dark:text-[#F8FAFC] tracking-tight leading-tight mb-2.5">
+                                            {{ blocoAtual.disciplina.nome }}</h2>
+
+                                        <!-- TAGS DE CONTEXTO DA DISCIPLINA COM MELHOR ESPAÇAMENTO -->
+                                        <div class="mb-3.5 flex flex-wrap gap-2">
+                                            <span v-if="blocoAtual.disciplina.qtd_questoes_prova"
+                                                class="hero-pill px-2.5 py-1 bg-slate-800/90 dark:bg-[#162234]/90 rounded-lg text-xs font-medium text-slate-300 dark:text-[#CBD5E1] border border-slate-700 dark:border-[#3d5a82]">
+                                                <i class="fa-solid fa-file-signature text-blue-400 mr-1.5"></i>
+                                                {{ blocoAtual.disciplina.qtd_questoes_prova }} questões na prova
+                                            </span>
+                                            <span
+                                                class="hero-pill px-2.5 py-1 bg-slate-800/90 dark:bg-[#162234]/90 rounded-lg text-xs font-medium text-slate-300 dark:text-[#CBD5E1] border border-slate-700 dark:border-[#3d5a82]">
+                                                Dificuldade:
+                                                <span class="text-amber-400 ml-1">
+                                                    <i v-for="n in (blocoAtual.disciplina.relevancia_dificuldade || blocoAtual.disciplina.relevancia || 3)"
+                                                        :key="n" class="fa-solid fa-star text-[10px]"></i>
+                                                </span>
+                                            </span>
+                                            <span
+                                                class="hero-pill px-2.5 py-1 bg-slate-800/90 dark:bg-[#162234]/90 rounded-lg text-xs font-medium text-slate-300 dark:text-[#CBD5E1] border border-slate-700 dark:border-[#3d5a82]">
+                                                <i class="fa-solid fa-list-check text-emerald-400 mr-1.5"></i>
+                                                {{
+                                                getEstatisticasDisciplina(blocoAtual.disciplina_id).questoes_feitas
+                                                }} resolvidas
+                                            </span>
+                                            <span v-if="getEstatisticasDisciplina(blocoAtual.disciplina_id) && getEstatisticasDisciplina(blocoAtual.disciplina_id).taxa_acerto !== null"
+                                                class="hero-pill px-2.5 py-1 rounded-lg text-xs font-bold"
+                                                :class="badgeTaxaAcertoBg(getEstatisticasDisciplina(blocoAtual.disciplina_id)?.taxa_acerto)">
+                                                <i class="fa-solid fa-bullseye mr-1.5"></i> {{
+                                                (getEstatisticasDisciplina(blocoAtual.disciplina_id)?.taxa_acerto || 0).toFixed(1)
+                                                }}% acerto
+                                            </span>
+                                            <span
+                                                v-if="getEstatisticasDisciplina(blocoAtual.disciplina_id) && getEstatisticasDisciplina(blocoAtual.disciplina_id).perc_vistos !== undefined"
+                                                class="hero-pill px-2.5 py-1 bg-indigo-900/60 dark:bg-indigo-950/80 rounded-lg text-xs font-medium text-indigo-200 border border-indigo-700/50">
+                                                <i class="fa-solid fa-book-open mr-1.5"></i> {{
+                                                (getEstatisticasDisciplina(blocoAtual.disciplina_id)?.perc_vistos || 0).toFixed(1)
+                                                }}% visto
+                                            </span>
                                         </div>
 
                                         <!-- TRILHA DE ESTUDOS: PRÓXIMO TÓPICO PRIORITÁRIO (CARD EXPANDIDO E ESPAÇADO) -->
@@ -866,265 +884,113 @@
                                     </div>
                                 </div>
 
-                                <!-- SEÇÃO INTERMEDIÁRIA: APROVEITAMENTO ATUAL + EVOLUÇÃO DO DESEMPENHO -->
-                                <div v-if="blocoAtual && aproveitamentoBlocoAtualDetalhado" class="grid grid-cols-1 lg:grid-cols-12 gap-3 my-3">
-                                    <!-- Card Esquerdo: Aproveitamento Atual (Gauge + Acertos/Erros/Tempo Médio) -->
-                                    <div class="lg:col-span-5 hero-subcard rounded-2xl bg-slate-50/95 dark:bg-[#162234]/90 border border-slate-200/90 dark:border-[#3d5a82] p-3.5 flex flex-col justify-between">
-                                        <div class="flex items-center gap-1.5 mb-2">
-                                            <i class="fa-solid fa-chart-column text-blue-600 dark:text-[#60A5FA] text-xs"></i>
-                                            <span class="text-xs font-extrabold text-slate-800 dark:text-[#F8FAFC]">Aproveitamento Atual</span>
+                                <!-- KPIs CENTRAIS DO EDITAL -->
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 my-3">
+                                    <div class="hero-subcard bg-slate-900/80 dark:bg-[#162234]/90 rounded-2xl p-3 sm:p-3.5 flex flex-col justify-between border border-slate-700/60 dark:border-[#3d5a82] transition-all">
+                                        <div class="flex items-center justify-between mb-1">
+                                            <span class="text-slate-400 dark:text-[#CBD5E1] text-xs font-bold uppercase tracking-wider">Aproveitamento Global</span>
+                                            <span class="w-7 h-7 rounded-lg bg-emerald-500/10 text-emerald-400 dark:text-[#34D399] flex items-center justify-center text-xs font-bold">
+                                                <i class="fa-solid fa-chart-pie text-xs"></i>
+                                            </span>
                                         </div>
-                                        <div class="flex items-center justify-around gap-4 my-auto py-1">
-                                            <!-- Gauge Circular SVG -->
-                                            <div class="relative w-28 h-28 flex-shrink-0 flex items-center justify-center">
-                                                <svg class="w-28 h-28 -rotate-90" viewBox="0 0 100 100">
-                                                    <circle cx="50" cy="50" r="44" fill="none" stroke="currentColor" stroke-width="9"
-                                                        class="text-slate-200 dark:text-[#0E1622]"></circle>
-                                                    <circle cx="50" cy="50" r="44" fill="none" stroke="currentColor" stroke-width="9"
-                                                        stroke-linecap="round"
-                                                        :class="aproveitamentoBlocoAtualDetalhado.corStroke"
-                                                        class="transition-all duration-500"
-                                                        :stroke-dasharray="aproveitamentoBlocoAtualDetalhado.circ"
-                                                        :stroke-dashoffset="aproveitamentoBlocoAtualDetalhado.dashOffset"></circle>
-                                                </svg>
-                                                <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
-                                                    <span class="text-xl font-black font-mono-timer text-slate-900 dark:text-[#F8FAFC] leading-none">
-                                                        {{ aproveitamentoBlocoAtualDetalhado.taxa }}%
-                                                    </span>
-                                                    <span class="text-[10px] font-bold text-slate-500 dark:text-[#94A3B8] mt-0.5">Aprovação</span>
-                                                    <i class="fa-solid fa-arrow-trend-up text-[10px] text-emerald-500 mt-0.5"></i>
-                                                </div>
-                                            </div>
-                                            <!-- Lista Acertos / Erros / Tempo Médio -->
-                                            <div class="space-y-2.5 min-w-[110px]">
-                                                <div class="flex items-center gap-2.5">
-                                                    <span class="w-7 h-7 rounded-full bg-emerald-500 text-white flex items-center justify-center text-xs flex-shrink-0">
-                                                        <i class="fa-solid fa-check"></i>
-                                                    </span>
-                                                    <div class="leading-tight">
-                                                        <div class="text-[10.5px] font-bold text-slate-500 dark:text-[#94A3B8]">Acertos</div>
-                                                        <div class="text-xs font-black text-slate-900 dark:text-[#F8FAFC]">
-                                                            {{ aproveitamentoBlocoAtualDetalhado.acertos }} / {{ aproveitamentoBlocoAtualDetalhado.total }}
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                                <div class="flex items-center gap-2.5">
-                                                    <span class="w-7 h-7 rounded-full bg-rose-500 text-white flex items-center justify-center text-xs flex-shrink-0">
-                                                        <i class="fa-solid fa-xmark"></i>
-                                                    </span>
-                                                    <div class="leading-tight">
-                                                        <div class="text-[10.5px] font-bold text-slate-500 dark:text-[#94A3B8]">Erros</div>
-                                                        <div class="text-xs font-black text-slate-900 dark:text-[#F8FAFC]">
-                                                            {{ aproveitamentoBlocoAtualDetalhado.erros }} / {{ aproveitamentoBlocoAtualDetalhado.total }}
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                                <div class="flex items-center gap-2.5">
-                                                    <span class="w-7 h-7 rounded-full bg-blue-500/15 text-blue-600 dark:text-[#60A5FA] border border-blue-500/30 flex items-center justify-center text-xs flex-shrink-0">
-                                                        <i class="fa-regular fa-clock"></i>
-                                                    </span>
-                                                    <div class="leading-tight">
-                                                        <div class="text-[10.5px] font-bold text-slate-500 dark:text-[#94A3B8]">Tempo Médio</div>
-                                                        <div class="text-xs font-black text-slate-900 dark:text-[#F8FAFC]">
-                                                            {{ aproveitamentoBlocoAtualDetalhado.tempoMedioTexto }}
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            </div>
+                                        <div class="flex items-baseline flex-wrap gap-x-1.5 my-0.5 leading-tight">
+                                            <span class="text-2xl sm:text-3xl font-black text-emerald-400 dark:text-[#34D399] font-mono-timer">
+                                                {{ dashboardData && dashboardData.metricas_gerais ? dashboardData.metricas_gerais.percentual_acerto_geral : 0 }}%
+                                            </span>
+                                            <span class="text-xs sm:text-sm font-medium text-slate-400 dark:text-[#CBD5E1]">
+                                                ({{ dashboardData && dashboardData.metricas_gerais ? dashboardData.metricas_gerais.total_acertos : 0 }}/{{ dashboardData && dashboardData.metricas_gerais ? dashboardData.metricas_gerais.total_questoes : 0 }})
+                                            </span>
                                         </div>
+                                        <p class="text-[11px] sm:text-xs text-slate-400 dark:text-[#CBD5E1] leading-tight">
+                                            No último mês: <strong class="font-extrabold text-slate-800 dark:text-[#F8FAFC]">{{ aproveitamentoUltimoMes.perc }}%</strong>
+                                            <span class="opacity-85">({{ aproveitamentoUltimoMes.acertos }}/{{ aproveitamentoUltimoMes.total }})</span>
+                                        </p>
                                     </div>
 
-                                    <!-- Card Direito: Evolução do Desempenho (Gráfico de Linha/Área Reativo SVG) -->
-                                    <div class="lg:col-span-7 hero-subcard rounded-2xl bg-slate-50/95 dark:bg-[#162234]/90 border border-slate-200/90 dark:border-[#3d5a82] p-3.5 flex flex-col justify-between">
-                                        <div class="flex items-center justify-between gap-2 mb-1.5">
-                                            <div class="flex items-center gap-1.5 min-w-0">
-                                                <i class="fa-solid fa-chart-line text-blue-600 dark:text-[#60A5FA] text-xs"></i>
-                                                <span class="text-xs font-extrabold text-slate-800 dark:text-[#F8FAFC] truncate">Evolução do Desempenho</span>
-                                                <span v-if="evolucaoDesempenhoBloco" class="text-[9.5px] font-bold px-1.5 py-0.2 rounded bg-blue-500/10 text-blue-600 dark:text-[#7DD3FC]">
-                                                    {{ evolucaoDesempenhoBloco.escopo }}
-                                                </span>
-                                            </div>
-                                            <select v-model.number="periodoEvolucaoBloco"
-                                                class="text-[10.5px] font-bold bg-white dark:bg-[#0E1622] text-slate-700 dark:text-[#CBD5E1] border border-slate-200 dark:border-[#3D5A82] rounded-lg px-2 py-0.5 outline-none cursor-pointer">
-                                                <option :value="7">Últimos 7 dias</option>
-                                                <option :value="14">Últimos 14 dias</option>
-                                                <option :value="30">Últimos 30 dias</option>
-                                            </select>
+                                    <div class="hero-subcard bg-slate-900/80 dark:bg-[#162234]/90 rounded-2xl p-3 sm:p-3.5 flex flex-col justify-between border border-slate-700/60 dark:border-[#3d5a82] transition-all">
+                                        <div class="flex items-center justify-between mb-1">
+                                            <span class="text-slate-400 dark:text-[#CBD5E1] text-xs font-bold uppercase tracking-wider">Progresso no Edital</span>
+                                            <span class="w-7 h-7 rounded-lg bg-blue-500/10 text-blue-400 dark:text-[#60A5FA] flex items-center justify-center text-xs font-bold">
+                                                <i class="fa-solid fa-book-open text-xs"></i>
+                                            </span>
                                         </div>
-
-                                        <div v-if="evolucaoDesempenhoBloco" class="w-full flex-1 flex items-center">
-                                            <svg viewBox="0 0 400 125" class="w-full h-32 overflow-visible">
-                                                <defs>
-                                                    <linearGradient id="gradEvolucaoBloco" x1="0" y1="0" x2="0" y2="1">
-                                                        <stop offset="0%" stop-color="#3B82F6" stop-opacity="0.32" />
-                                                        <stop offset="100%" stop-color="#3B82F6" stop-opacity="0.02" />
-                                                    </linearGradient>
-                                                </defs>
-                                                <!-- Linhas de grade Y (0%, 25%, 50%, 75%, 100%) -->
-                                                <g class="text-slate-200 dark:text-slate-700/60" stroke="currentColor" stroke-width="0.8">
-                                                    <line x1="32" y1="18" x2="386" y2="18" />
-                                                    <line x1="32" y1="38.5" x2="386" y2="38.5" />
-                                                    <line x1="32" y1="59" x2="386" y2="59" />
-                                                    <line x1="32" y1="79.5" x2="386" y2="79.5" />
-                                                    <line x1="32" y1="100" x2="386" y2="100" />
-                                                </g>
-                                                <g class="fill-slate-400 dark:fill-slate-400" font-size="9" font-weight="600" text-anchor="end">
-                                                    <text x="27" y="21">100%</text>
-                                                    <text x="27" y="41.5">75%</text>
-                                                    <text x="27" y="62">50%</text>
-                                                    <text x="27" y="82.5">25%</text>
-                                                    <text x="27" y="103">0%</text>
-                                                </g>
-                                                <!-- Área preenchida e linha -->
-                                                <path v-if="evolucaoDesempenhoBloco.areaPath" :d="evolucaoDesempenhoBloco.areaPath" fill="url(#gradEvolucaoBloco)" />
-                                                <path v-if="evolucaoDesempenhoBloco.linePath" :d="evolucaoDesempenhoBloco.linePath" fill="none" stroke="#2563EB" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
-                                                <!-- Pontos -->
-                                                <g v-for="(pt, idxPt) in evolucaoDesempenhoBloco.pontos" :key="'ev-pt-' + idxPt">
-                                                    <circle :cx="pt.x" :cy="pt.y" :r="idxPt === evolucaoDesempenhoBloco.pontos.length - 1 ? 5 : (pt.temDado ? 3.2 : 2)"
-                                                        :fill="idxPt === evolucaoDesempenhoBloco.pontos.length - 1 ? '#ffffff' : '#2563EB'"
-                                                        :stroke="idxPt === evolucaoDesempenhoBloco.pontos.length - 1 ? '#2563EB' : '#ffffff'"
-                                                        :stroke-width="idxPt === evolucaoDesempenhoBloco.pontos.length - 1 ? 2.5 : 1.2">
-                                                        <title>{{ pt.label }}: {{ pt.taxa }}% ({{ pt.q }}q)</title>
-                                                    </circle>
-                                                </g>
-                                                <!-- Badge flutuante do último valor -->
-                                                <g v-if="evolucaoDesempenhoBloco.ultimoPonto">
-                                                    <rect :x="Math.min(342, Math.max(36, evolucaoDesempenhoBloco.ultimoPonto.x - 24))"
-                                                        :y="Math.max(0, evolucaoDesempenhoBloco.ultimoPonto.y - 26)"
-                                                        width="48" height="17" rx="5" fill="#2563EB" />
-                                                    <text :x="Math.min(366, Math.max(60, evolucaoDesempenhoBloco.ultimoPonto.x))"
-                                                        :y="Math.max(12, evolucaoDesempenhoBloco.ultimoPonto.y - 14.5)"
-                                                        fill="#ffffff" font-size="9.5" font-weight="800" text-anchor="middle">
-                                                        {{ evolucaoDesempenhoBloco.ultimoPonto.taxa }}%
-                                                    </text>
-                                                </g>
-                                                <!-- Labels eixo X -->
-                                                <g class="fill-slate-400 dark:fill-slate-400" font-size="9" font-weight="600" text-anchor="middle">
-                                                    <text v-for="(lx, idxLx) in evolucaoDesempenhoBloco.labelsX" :key="'ev-lx-' + idxLx" :x="lx.x" y="117">
-                                                        {{ lx.label }}
-                                                    </text>
-                                                </g>
-                                            </svg>
+                                        <div class="flex items-baseline flex-wrap gap-x-1.5 my-0.5 leading-tight">
+                                            <span class="text-2xl sm:text-3xl font-black text-blue-400 dark:text-[#60A5FA] font-mono-timer">
+                                                {{ percentualGlobalEdital }}%
+                                            </span>
+                                            <span class="text-xs sm:text-sm font-medium text-slate-400 dark:text-[#CBD5E1]">
+                                                ({{ estatisticasEditalAtivo.topicos_vistos }} de {{ estatisticasEditalAtivo.topicos_total }} tópicos)
+                                            </span>
                                         </div>
+                                        <div class="w-full bg-slate-800 dark:bg-[#0B1220] h-1.5 rounded-full overflow-hidden mt-1 mb-1">
+                                            <div class="bg-blue-500 dark:bg-[#60A5FA] h-full rounded-full transition-all duration-300" :style="{ width: percentualGlobalEdital + '%' }"></div>
+                                        </div>
+                                        <p class="text-[11px] sm:text-xs text-slate-400 dark:text-[#CBD5E1] leading-tight">
+                                            Neste mês: <strong class="font-extrabold text-slate-800 dark:text-[#F8FAFC]">{{ estatisticasEditalAtivo.topicos_mes }}</strong> {{ estatisticasEditalAtivo.topicos_mes === 1 ? 'tópico concluído' : 'tópicos concluídos' }}
+                                        </p>
                                     </div>
                                 </div>
 
-                                <!-- LINHA INFERIOR (3 CARDS): DESEMPENHO GLOBAL + RITMO DE ESTUDOS + PRÓXIMAS METAS -->
-                                <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5 my-2.5">
-                                    <!-- 1. Desempenho Global + Progresso no Edital -->
-                                    <div class="hero-subcard rounded-2xl bg-slate-50/95 dark:bg-[#162234]/90 border border-slate-200/90 dark:border-[#3d5a82] p-3 flex flex-col justify-between">
-                                        <div class="flex items-center justify-between mb-1.5">
-                                            <span class="text-[11px] font-extrabold text-slate-800 dark:text-[#F8FAFC] flex items-center gap-1.5">
-                                                <i class="fa-solid fa-rocket text-blue-500"></i> Desempenho Global
-                                            </span>
-                                            <i class="fa-solid fa-chart-simple text-emerald-500 text-xs"></i>
-                                        </div>
-                                        <div class="flex items-center justify-between gap-2">
-                                            <div>
-                                                <div class="text-lg font-black font-mono-timer text-slate-900 dark:text-[#F8FAFC] leading-tight">
-                                                    {{ dashboardData && dashboardData.metricas_gerais ? dashboardData.metricas_gerais.percentual_acerto_geral : 0 }}%
-                                                </div>
-                                                <div v-if="deltaGlobalMes !== null" class="text-[10px] font-bold"
-                                                    :class="deltaGlobalMes >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500 dark:text-rose-400'">
-                                                    {{ deltaGlobalMes >= 0 ? '↑ +' : '↓ ' }}{{ deltaGlobalMes }}% último mês
-                                                </div>
-                                                <div v-else class="text-[10px] text-slate-400">
-                                                    {{ dashboardData && dashboardData.metricas_gerais ? dashboardData.metricas_gerais.total_acertos : 0 }}/{{ dashboardData && dashboardData.metricas_gerais ? dashboardData.metricas_gerais.total_questoes : 0 }}q
-                                                </div>
-                                            </div>
-                                            <div class="h-8 w-px bg-slate-200 dark:bg-[#24324A]"></div>
-                                            <div class="flex-1 min-w-0">
-                                                <div class="text-sm font-black font-mono-timer text-blue-600 dark:text-[#60A5FA] leading-tight">
-                                                    {{ percentualGlobalEdital }}%
-                                                </div>
-                                                <div class="text-[9.5px] font-semibold text-slate-500 dark:text-[#94A3B8] truncate">Edital visto</div>
-                                                <div class="w-full h-1.5 rounded-full bg-slate-200 dark:bg-[#0B1220] overflow-hidden mt-1">
-                                                    <div class="h-full rounded-full bg-blue-600 dark:bg-[#60A5FA]" :style="{ width: percentualGlobalEdital + '%' }"></div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <!-- 2. Seu Ritmo de Estudos -->
-                                    <div v-if="ritmoEstudosCard" class="hero-subcard rounded-2xl bg-slate-50/95 dark:bg-[#162234]/90 border border-slate-200/90 dark:border-[#3d5a82] p-3 flex flex-col justify-between">
-                                        <div class="flex items-center justify-between mb-1.5">
-                                            <span class="text-[11px] font-extrabold text-slate-800 dark:text-[#F8FAFC] flex items-center gap-1.5">
-                                                <i class="fa-regular fa-clock text-blue-500"></i> Seu Ritmo de Estudos
-                                            </span>
-                                            <i class="fa-regular fa-calendar text-purple-500 text-xs"></i>
-                                        </div>
-                                        <div class="flex items-center justify-between gap-2">
-                                            <div>
-                                                <div class="text-base font-black font-mono-timer text-slate-900 dark:text-[#F8FAFC] leading-tight">
-                                                    {{ ritmoEstudosCard.tempoFormatado }}
-                                                </div>
-                                                <div class="text-[10px] text-slate-500 dark:text-[#94A3B8]">nos últimos 7 dias</div>
-                                            </div>
-                                            <div class="text-right">
-                                                <div class="text-[9.5px] font-semibold text-slate-500 dark:text-[#94A3B8]">Meta semanal</div>
-                                                <div class="text-xs font-black text-slate-800 dark:text-[#F8FAFC] flex items-center justify-end gap-1">
-                                                    <span>{{ ritmoEstudosCard.metaSemanal }}h/sem</span>
-                                                    <i v-if="ritmoEstudosCard.metaAtingida" class="fa-solid fa-circle-check text-emerald-500 text-[11px]"></i>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <div class="w-full h-1.5 rounded-full bg-slate-200 dark:bg-[#0B1220] overflow-hidden mt-2">
-                                            <div class="h-full rounded-full bg-gradient-to-r from-indigo-500 to-purple-500 transition-all duration-300"
-                                                :style="{ width: ritmoEstudosCard.percMeta + '%' }"></div>
-                                        </div>
-                                    </div>
-
-                                    <!-- 3. Próximas Metas -->
-                                    <div v-if="proximoBlocoMeta" @click="selecionarBlocoManual(proximoBlocoMeta.idx)"
-                                        class="hero-subcard rounded-2xl bg-slate-50/95 hover:bg-blue-50/70 dark:bg-[#162234]/90 dark:hover:bg-[#1D2D44] border border-slate-200/90 dark:border-[#3d5a82] p-3 flex flex-col justify-between cursor-pointer transition-all group">
-                                        <div class="flex items-center justify-between mb-1.5">
-                                            <span class="text-[11px] font-extrabold text-slate-800 dark:text-[#F8FAFC] flex items-center gap-1.5">
-                                                <i class="fa-solid fa-trophy text-amber-500"></i> Próximas Metas
-                                            </span>
-                                            <i class="fa-solid fa-chevron-right text-[10px] text-slate-400 group-hover:translate-x-0.5 transition-transform"></i>
-                                        </div>
-                                        <div class="flex items-center gap-2.5">
-                                            <span class="w-7 h-7 rounded-full border-2 border-slate-300 dark:border-[#3D5A82] flex items-center justify-center text-[10px] font-black text-slate-500 dark:text-[#94A3B8] flex-shrink-0">
-                                                #{{ proximoBlocoMeta.numero }}
-                                            </span>
-                                            <div class="min-w-0 flex-1">
-                                                <div class="text-xs font-extrabold text-slate-900 dark:text-[#F8FAFC] truncate">
-                                                    Completar Bloco #{{ proximoBlocoMeta.numero }}
-                                                </div>
-                                                <div class="text-[10px] text-slate-500 dark:text-[#94A3B8] truncate">
-                                                    {{ proximoBlocoMeta.nome }} · {{ proximoBlocoMeta.duracao }} min
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <!-- RODAPÉ MOTIVACIONAL + AÇÕES DO BLOCO -->
-                                <div class="mt-2 rounded-2xl bg-gradient-to-r from-blue-50 via-indigo-50/80 to-blue-50 dark:from-[#162335] dark:via-[#1b2c44] dark:to-[#162335] border border-blue-200/80 dark:border-[#3d5a82] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-3">
-                                    <div class="flex items-center gap-2.5 min-w-0">
-                                        <span class="w-9 h-9 rounded-xl bg-blue-600/15 dark:bg-blue-500/20 text-blue-600 dark:text-[#60A5FA] flex items-center justify-center text-base flex-shrink-0">
-                                            🚀
+                                <!-- CUSTO DE OPORTUNIDADE DO BLOCO ATUAL -->
+                                <div v-if="custoOportunidadeBlocoAtual"
+                                    class="rounded-2xl bg-slate-50/90 dark:bg-[#162234]/90 border border-slate-200/90 dark:border-[#3d5a82] p-3 sm:p-3.5 space-y-2.5">
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                        <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-600 dark:text-[#CBD5E1] flex items-center gap-1.5">
+                                            <i class="fa-solid fa-scale-balanced text-blue-500 dark:text-[#22D3EE]"></i>
+                                            Custo de Oportunidade do Bloco
                                         </span>
-                                        <div class="min-w-0">
-                                            <div class="text-xs sm:text-sm font-black text-slate-900 dark:text-[#F8FAFC] truncate">
-                                                {{ mensagemMotivacionalBloco.titulo }}
+                                        <span class="px-2.5 py-0.5 rounded-full text-[10.5px] font-extrabold border"
+                                            :class="custoOportunidadeBlocoAtual.badgeClass">
+                                            {{ custoOportunidadeBlocoAtual.status }}
+                                        </span>
+                                    </div>
+                                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                        <div class="px-2.5 py-2 rounded-xl bg-white dark:bg-[#0E1622] border border-slate-200/80 dark:border-[#24324A]">
+                                            <div class="text-[10px] font-bold uppercase text-slate-400 dark:text-[#94A3B8]">Consumo de Horas</div>
+                                            <div class="text-xs font-black text-slate-800 dark:text-[#F8FAFC] mt-0.5">
+                                                {{ custoOportunidadeBlocoAtual.horasCicloDisc }}/volta
+                                                <span class="text-[10.5px] font-bold text-blue-600 dark:text-[#7DD3FC]">({{ custoOportunidadeBlocoAtual.consumoCicloPerc }}% do ciclo)</span>
                                             </div>
-                                            <div class="text-[11px] font-medium text-slate-600 dark:text-[#CBD5E1] truncate">
-                                                {{ mensagemMotivacionalBloco.sub }}
+                                            <div class="text-[10px] text-slate-500 dark:text-[#94A3B8] mt-0.5">
+                                                Acumulado: {{ custoOportunidadeBlocoAtual.horasAcumuladasDisc }} ({{ custoOportunidadeBlocoAtual.horasDiscPerc }}% do total)
+                                            </div>
+                                        </div>
+                                        <div class="px-2.5 py-2 rounded-xl bg-white dark:bg-[#0E1622] border border-slate-200/80 dark:border-[#24324A]">
+                                            <div class="text-[10px] font-bold uppercase text-slate-400 dark:text-[#94A3B8]">Consumo de Questões</div>
+                                            <div class="text-xs font-black text-slate-800 dark:text-[#F8FAFC] mt-0.5">
+                                                {{ custoOportunidadeBlocoAtual.questoesDiscTotal }}q
+                                                <span class="text-[10.5px] font-bold text-emerald-600 dark:text-[#6EE7B7]">({{ custoOportunidadeBlocoAtual.questoesDiscPerc }}% do total)</span>
+                                            </div>
+                                            <div class="text-[10px] text-slate-500 dark:text-[#94A3B8] mt-0.5">
+                                                Bloco atual: {{ custoOportunidadeBlocoAtual.blocoMin }} min
+                                            </div>
+                                        </div>
+                                        <div class="px-2.5 py-2 rounded-xl bg-white dark:bg-[#0E1622] border border-slate-200/80 dark:border-[#24324A]">
+                                            <div class="text-[10px] font-bold uppercase text-slate-400 dark:text-[#94A3B8]">Peso na Prova</div>
+                                            <div v-if="!custoOportunidadeBlocoAtual.ehAnki" class="text-xs font-black text-slate-800 dark:text-[#F8FAFC] mt-0.5">
+                                                {{ custoOportunidadeBlocoAtual.pesoProvaPerc }}% da prova
+                                                <span class="text-[10.5px] font-bold text-amber-600 dark:text-amber-300">(Peso {{ custoOportunidadeBlocoAtual.pesoProva }})</span>
+                                            </div>
+                                            <div v-else class="text-xs font-black text-purple-600 dark:text-purple-300 mt-0.5">
+                                                Apoio transversal
+                                            </div>
+                                            <div class="text-[10px] text-slate-500 dark:text-[#94A3B8] mt-0.5">
+                                                {{ custoOportunidadeBlocoAtual.ehAnki ? 'Retenção espaçada de todas as matérias' : (custoOportunidadeBlocoAtual.qtdQuestoesProva > 0 ? custoOportunidadeBlocoAtual.qtdQuestoesProva + ' questões na prova' : 'Baseado no peso da disciplina') }}
                                             </div>
                                         </div>
                                     </div>
-                                    <div class="flex items-center gap-2 flex-shrink-0">
-                                        <button @click="avancarBloco()"
-                                            class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 dark:bg-[#253956] dark:hover:bg-[#344f77] dark:text-[#CBD5E1] dark:hover:text-white text-xs font-bold border border-slate-200 dark:border-[#3d5a82] transition-all cursor-pointer flex items-center gap-1.5">
-                                            <i class="fa-solid fa-forward text-[10px] text-blue-600 dark:text-[#7DD3FC]"></i>
-                                            Pular Bloco
-                                        </button>
-                                        <button @click="abrirModalCheckinComBloco(blocoAtual)"
-                                            class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-xs shadow-sm transition-all flex items-center gap-1.5 cursor-pointer">
-                                            <i class="fa-solid fa-check font-bold"></i> Concluir Sessão
-                                        </button>
-                                    </div>
+                                </div>
+
+                                <!-- AÇÕES DO BLOCO -->
+                                <div class="flex items-center justify-end gap-3 pt-1">
+                                    <button @click="avancarBloco()"
+                                        class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-[#253956] dark:hover:bg-[#344f77] dark:text-[#CBD5E1] dark:hover:text-white text-xs sm:text-sm font-bold border border-slate-200 dark:border-[#3d5a82] transition-all cursor-pointer">
+                                        Pular Bloco
+                                    </button>
+                                    <button @click="abrirModalCheckinComBloco(blocoAtual)"
+                                        class="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black text-xs sm:text-sm shadow-sm transition-all flex items-center cursor-pointer">
+                                        <i class="fa-solid fa-check mr-2 font-bold"></i> Concluir Sessão
+                                    </button>
                                 </div>
                             </div>
 
