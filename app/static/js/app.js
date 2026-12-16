@@ -901,6 +901,38 @@ const app = createApp({
             };
         });
 
+        const sequenciaDiasEstudados = computed(() => {
+            const lista = sessoes.value || [];
+            if (lista.length === 0) return 0;
+
+            const editalId = cicloAtivo.value?.edital_id;
+            const editalAtual = editalId ? (editais.value || []).find(e => e.id === editalId) : null;
+            const discIds = new Set((editalAtual?.disciplinas || []).map(d => d.id));
+
+            const datasSet = new Set();
+            lista.forEach(s => {
+                if (!s.data) return;
+                if (discIds.size > 0 && !discIds.has(s.disciplina_id)) return;
+                datasSet.add(String(s.data).slice(0, 10));
+            });
+            if (datasSet.size === 0) return 0;
+
+            const hojeStr = getDataHojeLocal();
+            const [hy, hm, hd] = hojeStr.split('-').map(Number);
+            const dt = new Date(hy, hm - 1, hd);
+            const fmt = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+            if (!datasSet.has(fmt(dt))) {
+                dt.setDate(dt.getDate() - 1);
+            }
+            let streak = 0;
+            while (datasSet.has(fmt(dt))) {
+                streak++;
+                dt.setDate(dt.getDate() - 1);
+            }
+            return streak;
+        });
+
         const estimativaConclusaoVolta = computed(() => {
             if (!cicloAtivo.value || !cicloAtivo.value.blocos) return null;
             const blocosRestantes = cicloAtivo.value.blocos.filter(b => !b.concluido);
@@ -7649,6 +7681,7 @@ const app = createApp({
             getTempoEstudadoCicloAtual,
             getTempoTotalCicloAtual,
             saudeCicloGeral,
+            sequenciaDiasEstudados,
             estimativaConclusaoVolta,
             custoOportunidadeBlocoAtual,
             getTotaisMatrizSemanal,

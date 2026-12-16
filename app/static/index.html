@@ -617,7 +617,7 @@
                     <div v-else class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-stretch">
                             <!-- CARD HERO DO BLOCO ATUAL -->
                             <div
-                                class="xl:col-span-6 xl:col-start-1 xl:row-start-1 card-hero-ciclo bg-gradient-to-br from-[#253956] via-[#2b4162] to-[#344f77] text-white rounded-3xl p-4 sm:p-5 shadow-xl relative overflow-hidden flex flex-col border border-[#4c6f9f]">
+                                class="xl:col-span-6 xl:col-start-1 xl:row-start-1 xl:self-start card-hero-ciclo bg-gradient-to-br from-[#253956] via-[#2b4162] to-[#344f77] text-white rounded-3xl p-4 sm:p-5 shadow-xl relative overflow-hidden flex flex-col justify-between border border-[#4c6f9f]">
                                 <div>
                                     <!-- BARRA DE METADADOS SUPERIOR -->
                                     <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -631,6 +631,10 @@
                                                 class="hero-pill px-2.5 py-1 bg-slate-800/90 dark:bg-[#162234]/90 rounded-full text-xs font-semibold text-slate-300 dark:text-[#E2E8F0] border border-slate-700 dark:border-[#3d5a82]">
                                                 <i class="fa-regular fa-clock text-blue-400 mr-1.5"></i> Meta: {{
                                                 blocoAtual?.duracao_minutos }} min
+                                            </span>
+                                            <span
+                                                class="hero-pill px-2.5 py-1 bg-slate-800/90 dark:bg-[#162234]/90 rounded-full text-xs font-semibold text-slate-300 dark:text-[#E2E8F0] border border-slate-700 dark:border-[#3d5a82]">
+                                                <i class="fa-solid fa-fire text-amber-400 mr-1.5"></i> Sequência: <strong class="font-extrabold text-emerald-400">{{ sequenciaDiasEstudados }}</strong> {{ sequenciaDiasEstudados === 1 ? 'dia' : 'dias' }}
                                             </span>
                                         </div>
                                         <span
@@ -662,6 +666,10 @@
                                             <span class="text-slate-300 dark:text-[#E2E8F0]"><i
                                                     class="fa-solid fa-weight-hanging text-amber-400/80 mr-1"></i> Peso
                                                 {{ blocoAtual.disciplina.peso_prova }}</span>
+                                            <template v-if="custoOportunidadeBlocoAtual && !custoOportunidadeBlocoAtual.ehAnki">
+                                                <span class="text-slate-500 dark:text-slate-400">•</span>
+                                                <span class="text-slate-300 dark:text-[#E2E8F0]">{{ custoOportunidadeBlocoAtual.pesoProvaPerc }}% da prova</span>
+                                            </template>
                                         </div>
 
                                         <!-- NOME DA MATÉRIA (AUMENTADO CONFORME PEDIDO) -->
@@ -931,58 +939,8 @@
                                     </div>
                                 </div>
 
-                                <!-- CUSTO DE OPORTUNIDADE DO BLOCO ATUAL -->
-                                <div v-if="custoOportunidadeBlocoAtual"
-                                    class="rounded-2xl bg-slate-50/90 dark:bg-[#162234]/90 border border-slate-200/90 dark:border-[#3d5a82] p-3 sm:p-3.5 space-y-2.5">
-                                    <div class="flex flex-wrap items-center justify-between gap-2">
-                                        <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-600 dark:text-[#CBD5E1] flex items-center gap-1.5">
-                                            <i class="fa-solid fa-scale-balanced text-blue-500 dark:text-[#22D3EE]"></i>
-                                            Custo de Oportunidade do Bloco
-                                        </span>
-                                        <span class="px-2.5 py-0.5 rounded-full text-[10.5px] font-extrabold border"
-                                            :class="custoOportunidadeBlocoAtual.badgeClass">
-                                            {{ custoOportunidadeBlocoAtual.status }}
-                                        </span>
-                                    </div>
-                                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                                        <div class="px-2.5 py-2 rounded-xl bg-white dark:bg-[#0E1622] border border-slate-200/80 dark:border-[#24324A]">
-                                            <div class="text-[10px] font-bold uppercase text-slate-400 dark:text-[#94A3B8]">Consumo de Horas</div>
-                                            <div class="text-xs font-black text-slate-800 dark:text-[#F8FAFC] mt-0.5">
-                                                {{ custoOportunidadeBlocoAtual.horasCicloDisc }}/volta
-                                                <span class="text-[10.5px] font-bold text-blue-600 dark:text-[#7DD3FC]">({{ custoOportunidadeBlocoAtual.consumoCicloPerc }}% do ciclo)</span>
-                                            </div>
-                                            <div class="text-[10px] text-slate-500 dark:text-[#94A3B8] mt-0.5">
-                                                Acumulado: {{ custoOportunidadeBlocoAtual.horasAcumuladasDisc }} ({{ custoOportunidadeBlocoAtual.horasDiscPerc }}% do total)
-                                            </div>
-                                        </div>
-                                        <div class="px-2.5 py-2 rounded-xl bg-white dark:bg-[#0E1622] border border-slate-200/80 dark:border-[#24324A]">
-                                            <div class="text-[10px] font-bold uppercase text-slate-400 dark:text-[#94A3B8]">Consumo de Questões</div>
-                                            <div class="text-xs font-black text-slate-800 dark:text-[#F8FAFC] mt-0.5">
-                                                {{ custoOportunidadeBlocoAtual.questoesDiscTotal }}q
-                                                <span class="text-[10.5px] font-bold text-emerald-600 dark:text-[#6EE7B7]">({{ custoOportunidadeBlocoAtual.questoesDiscPerc }}% do total)</span>
-                                            </div>
-                                            <div class="text-[10px] text-slate-500 dark:text-[#94A3B8] mt-0.5">
-                                                Bloco atual: {{ custoOportunidadeBlocoAtual.blocoMin }} min
-                                            </div>
-                                        </div>
-                                        <div class="px-2.5 py-2 rounded-xl bg-white dark:bg-[#0E1622] border border-slate-200/80 dark:border-[#24324A]">
-                                            <div class="text-[10px] font-bold uppercase text-slate-400 dark:text-[#94A3B8]">Peso na Prova</div>
-                                            <div v-if="!custoOportunidadeBlocoAtual.ehAnki" class="text-xs font-black text-slate-800 dark:text-[#F8FAFC] mt-0.5">
-                                                {{ custoOportunidadeBlocoAtual.pesoProvaPerc }}% da prova
-                                                <span class="text-[10.5px] font-bold text-amber-600 dark:text-amber-300">(Peso {{ custoOportunidadeBlocoAtual.pesoProva }})</span>
-                                            </div>
-                                            <div v-else class="text-xs font-black text-purple-600 dark:text-purple-300 mt-0.5">
-                                                Apoio transversal
-                                            </div>
-                                            <div class="text-[10px] text-slate-500 dark:text-[#94A3B8] mt-0.5">
-                                                {{ custoOportunidadeBlocoAtual.ehAnki ? 'Retenção espaçada de todas as matérias' : (custoOportunidadeBlocoAtual.qtdQuestoesProva > 0 ? custoOportunidadeBlocoAtual.qtdQuestoesProva + ' questões na prova' : 'Baseado no peso da disciplina') }}
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-
                                 <!-- AÇÕES DO BLOCO -->
-                                <div class="flex items-center justify-end gap-3 pt-1">
+                                <div class="flex items-center justify-end gap-3 pt-2 mt-auto">
                                     <button @click="avancarBloco()"
                                         class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-[#253956] dark:hover:bg-[#344f77] dark:text-[#CBD5E1] dark:hover:text-white text-xs sm:text-sm font-bold border border-slate-200 dark:border-[#3d5a82] transition-all cursor-pointer">
                                         Pular Bloco
