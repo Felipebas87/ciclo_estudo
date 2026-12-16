@@ -700,18 +700,19 @@
                                                 }} resolvidas
                                             </span>
                                             <span v-if="getEstatisticasDisciplina(blocoAtual.disciplina_id) && getEstatisticasDisciplina(blocoAtual.disciplina_id).taxa_acerto !== null"
-                                                class="hero-pill px-2.5 py-1 rounded-lg text-xs font-bold"
-                                                :class="badgeTaxaAcertoBg(getEstatisticasDisciplina(blocoAtual.disciplina_id)?.taxa_acerto)">
-                                                <i class="fa-solid fa-bullseye mr-1.5"></i> {{
+                                                class="hero-pill px-2.5 py-1 bg-slate-800/90 dark:bg-[#162234]/90 rounded-lg text-xs font-medium text-slate-300 dark:text-[#CBD5E1] border border-slate-700 dark:border-[#3d5a82]">
+                                                <i class="fa-solid fa-bullseye mr-1.5" :class="badgeSaudeAcerto(getEstatisticasDisciplina(blocoAtual.disciplina_id)?.taxa_acerto)"></i>
+                                                <strong class="font-extrabold" :class="badgeSaudeAcerto(getEstatisticasDisciplina(blocoAtual.disciplina_id)?.taxa_acerto)">{{
                                                 (getEstatisticasDisciplina(blocoAtual.disciplina_id)?.taxa_acerto || 0).toFixed(1)
-                                                }}% acerto
+                                                }}%</strong> acerto
                                             </span>
                                             <span
                                                 v-if="getEstatisticasDisciplina(blocoAtual.disciplina_id) && getEstatisticasDisciplina(blocoAtual.disciplina_id).perc_vistos !== undefined"
-                                                class="hero-pill px-2.5 py-1 bg-indigo-900/60 dark:bg-indigo-950/80 rounded-lg text-xs font-medium text-indigo-200 border border-indigo-700/50">
-                                                <i class="fa-solid fa-book-open mr-1.5"></i> {{
+                                                class="hero-pill px-2.5 py-1 bg-slate-800/90 dark:bg-[#162234]/90 rounded-lg text-xs font-medium text-slate-300 dark:text-[#CBD5E1] border border-slate-700 dark:border-[#3d5a82]">
+                                                <i class="fa-solid fa-book-open mr-1.5" :class="badgeProgressoVisto(getEstatisticasDisciplina(blocoAtual.disciplina_id)?.perc_vistos)"></i>
+                                                <strong class="font-extrabold" :class="badgeProgressoVisto(getEstatisticasDisciplina(blocoAtual.disciplina_id)?.perc_vistos)">{{
                                                 (getEstatisticasDisciplina(blocoAtual.disciplina_id)?.perc_vistos || 0).toFixed(1)
-                                                }}% visto
+                                                }}%</strong> visto
                                             </span>
                                         </div>
 

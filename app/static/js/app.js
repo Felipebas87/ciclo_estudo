@@ -1380,6 +1380,21 @@ const app = createApp({
             return 'bg-rose-50 dark:bg-[#F87171]/15 text-rose-700 dark:text-[#F87171] border-rose-200 dark:border-[#F87171]/30';
         };
 
+        const badgeSaudeAcerto = (perc) => {
+            const p = Number(perc || 0);
+            if (p >= 86) return 'text-blue-600 dark:text-blue-400';
+            if (p >= 75) return 'text-emerald-600 dark:text-emerald-400';
+            if (p >= 65) return 'text-amber-600 dark:text-amber-400';
+            return 'text-rose-600 dark:text-rose-400';
+        };
+
+        const badgeProgressoVisto = (perc) => {
+            const p = Number(perc || 0);
+            if (p >= 100) return 'text-emerald-600 dark:text-emerald-400';
+            if (p >= 50) return 'text-blue-600 dark:text-blue-400';
+            return 'text-indigo-600 dark:text-indigo-400';
+        };
+
         const badgeTextTaxa = (perc) => {
             if (perc >= 80) return 'text-emerald-600 dark:text-[#34D399] font-extrabold';
             if (perc >= 60) return 'text-amber-600 dark:text-[#FBBF24] font-extrabold';
@@ -7672,6 +7687,8 @@ const app = createApp({
             formatarTituloTopico,
             formatarPercentualBR,
             badgeTaxaAcertoBg,
+            badgeSaudeAcerto,
+            badgeProgressoVisto,
             badgeTextTaxa,
             getAproveitamentoClasses,
             getNomeDisciplina,
