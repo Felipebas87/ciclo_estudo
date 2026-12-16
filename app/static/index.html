@@ -617,8 +617,8 @@
                     <div v-else class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-stretch">
                             <!-- CARD HERO DO BLOCO ATUAL -->
                             <div
-                                class="xl:col-span-6 xl:col-start-1 xl:row-start-1 xl:self-start card-hero-ciclo bg-gradient-to-br from-[#253956] via-[#2b4162] to-[#344f77] text-white rounded-3xl p-4 sm:p-5 shadow-xl relative overflow-hidden flex flex-col justify-between border border-[#4c6f9f]">
-                                <div>
+                                class="xl:col-span-6 xl:col-start-1 xl:row-start-1 card-hero-ciclo bg-gradient-to-br from-[#253956] via-[#2b4162] to-[#344f77] text-white rounded-3xl p-4 sm:p-5 shadow-xl relative overflow-hidden flex flex-col justify-between border border-[#4c6f9f]">
+                                <div class="flex-1 flex flex-col">
                                     <!-- BARRA DE METADADOS SUPERIOR -->
                                     <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                                         <div class="flex flex-wrap gap-2 items-center">
@@ -644,7 +644,7 @@
                                         </span>
                                     </div>
 
-                                    <div v-if="blocoAtual" class="mt-2">
+                                    <div v-if="blocoAtual" class="mt-2 flex-1 flex flex-col">
                                         <!-- CLASSIFICAÇÃO DA DISCIPLINA -->
                                         <div
                                             class="text-xs font-bold uppercase tracking-wider mb-1.5 flex flex-wrap items-center gap-2">
@@ -718,7 +718,7 @@
 
                                         <!-- TRILHA DE ESTUDOS: PRÓXIMO TÓPICO PRIORITÁRIO (CARD EXPANDIDO E ESPAÇADO) -->
                                         <div v-if="proximoTopicoBlocoAtual"
-                                            class="hero-subcard p-3.5 sm:p-4 rounded-2xl bg-slate-50/80 dark:bg-[#162234]/90 border border-slate-200/90 dark:border-[#3d5a82] shadow-xs dark:shadow-lg transition-all">
+                                            class="flex-1 flex flex-col justify-center hero-subcard p-3.5 sm:p-4 rounded-2xl bg-slate-50/80 dark:bg-[#162234]/90 border border-slate-200/90 dark:border-[#3d5a82] shadow-xs dark:shadow-lg transition-all">
                                             
                                             <!-- LINHA SUPERIOR: TAGS DO TÓPICO À ESQUERDA + ENGRENAGEM À DIREITA (SEM SOBREPOSIÇÃO) -->
                                             <div class="flex items-center justify-between gap-2 mb-2 pb-1 border-b border-slate-200/50 dark:border-slate-700/40">
@@ -838,9 +838,9 @@
 
                                             <!-- CARD VISUAL DE ORIENTAÇÃO DA OBSERVAÇÃO (ONDE PAROU / DIFICULDADES / DICAS) -->
                                             <div v-if="observacaoBlocoAtualCiclo"
-                                                class="mt-3 pt-3 border-t border-slate-200/70 dark:border-slate-700/50">
-                                                <div class="rounded-2xl border border-amber-300/90 dark:border-amber-400/45 bg-gradient-to-br from-amber-50/95 via-orange-50/60 to-amber-50/90 dark:from-[#1b283d] dark:via-[#202f47] dark:to-[#182336] p-3 sm:p-3.5 shadow-sm">
-                                                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                                                class="mt-2 pt-2 border-t border-slate-200/70 dark:border-slate-700/50">
+                                                <div class="rounded-2xl border border-amber-300/90 dark:border-amber-400/45 bg-gradient-to-br from-amber-50/95 via-orange-50/60 to-amber-50/90 dark:from-[#1b283d] dark:via-[#202f47] dark:to-[#182336] p-2.5 shadow-sm">
+                                                    <div class="flex flex-wrap items-center justify-between gap-1.5 mb-1.5">
                                                         <div class="flex items-center gap-2 min-w-0">
                                                             <div class="w-7 h-7 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center flex-shrink-0 shadow-xs">
                                                                 <i class="fa-solid fa-compass text-xs"></i>
@@ -884,7 +884,7 @@
                                                             </button>
                                                         </div>
                                                     </div>
-                                                    <div class="text-xs sm:text-[13px] font-semibold text-slate-800 dark:text-[#F8FAFC] whitespace-pre-line leading-relaxed bg-white/80 dark:bg-[#0E1622]/85 rounded-xl p-2.5 sm:p-3 border border-amber-200/70 dark:border-amber-500/25 max-h-28 overflow-y-auto">
+                                                    <div class="text-xs font-semibold text-slate-800 dark:text-[#F8FAFC] whitespace-pre-line leading-snug bg-white/80 dark:bg-[#0E1622]/85 rounded-xl p-2 border border-amber-200/70 dark:border-amber-500/25 max-h-14 overflow-y-auto">
                                                         {{ observacaoBlocoAtualCiclo.ultima_observacao }}
                                                     </div>
                                                 </div>
@@ -962,21 +962,17 @@
 
                                 <div class="flex-1 flex items-center justify-center py-1">
                                     <div
-                                        :class="(proximoTopicoBlocoAtual && observacaoBlocoAtualCiclo) ? 'max-w-[300px] sm:max-w-[340px] xl:max-w-[360px]' : 'max-w-[195px] sm:max-w-[210px]'"
-                                        class="relative w-full mx-auto flex items-center justify-center aspect-square transition-all duration-300">
+                                        class="max-w-[235px] sm:max-w-[260px] relative w-full mx-auto flex items-center justify-center aspect-square transition-all duration-300">
                                         <canvas id="chartCicloDonut"></canvas>
                                         <div
                                             class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
                                             <span
-                                                :class="(proximoTopicoBlocoAtual && observacaoBlocoAtualCiclo) ? 'text-[10.5px]' : 'text-[9.5px]'"
-                                                class="text-slate-400 dark:text-[#CBD5E1] font-bold uppercase tracking-widest">Estudado</span>
+                                                class="text-[10px] text-slate-400 dark:text-[#CBD5E1] font-bold uppercase tracking-widest">Estudado</span>
                                             <span
-                                                :class="(proximoTopicoBlocoAtual && observacaoBlocoAtualCiclo) ? 'text-xl' : 'text-base'"
-                                                class="font-black text-slate-900 dark:text-[#F8FAFC] leading-tight font-mono-timer my-0.5">{{
+                                                class="text-xl font-black text-slate-900 dark:text-[#F8FAFC] leading-tight font-mono-timer my-0.5">{{
                                                 getTempoEstudadoCicloAtual() }}</span>
                                             <span
-                                                :class="(proximoTopicoBlocoAtual && observacaoBlocoAtualCiclo) ? 'text-xs' : 'text-[10px]'"
-                                                class="text-slate-500 dark:text-[#CBD5E1] font-semibold">Meta: {{
+                                                class="text-xs text-slate-500 dark:text-[#CBD5E1] font-semibold">Meta: {{
                                                 cicloAtivo.carga_horaria_semanal }}h</span>
                                         </div>
                                     </div>
@@ -1036,32 +1032,11 @@
                                                  :style="{ width: (cicloAtivo.blocos.length ? Math.round((cicloAtivo.blocos.filter(b => b.concluido).length / cicloAtivo.blocos.length) * 100) : 0) + '%' }"></div>
                                         </div>
                                     </div>
-                                    <!-- Previsão de Conclusão da Volta (Ritmo Real 7d/14d) -->
-                                    <div v-if="estimativaConclusaoVolta"
-                                        class="card-subcard px-3 py-1.5 bg-slate-50 dark:bg-[#162335] rounded-lg border border-slate-100 dark:border-[#3D5A82] space-y-0.5">
-                                        <div class="flex justify-between items-center gap-2">
-                                            <span class="text-[11px] text-slate-500 dark:text-[#CBD5E1] font-semibold">Previsão da Volta</span>
-                                            <span v-if="estimativaConclusaoVolta.concluida" class="text-xs font-extrabold text-emerald-600 dark:text-[#6EE7B7]">
-                                                Volta concluída!
-                                            </span>
-                                            <span v-else-if="estimativaConclusaoVolta.diasEstimados !== null" class="text-xs font-extrabold text-slate-900 dark:text-[#F8FAFC]">
-                                                ~{{ estimativaConclusaoVolta.diasEstimados }} dia(s) ({{ estimativaConclusaoVolta.dataEstimada }})
-                                            </span>
-                                            <span v-else class="text-[11px] font-bold text-slate-400 dark:text-[#94A3B8]">
-                                                Sem ritmo recente
-                                            </span>
-                                        </div>
-                                        <div class="text-[10px] text-slate-400 dark:text-[#94A3B8] flex justify-between">
-                                            <span>Ritmo real: {{ estimativaConclusaoVolta.ritmo7dTexto }}/d (7d) · {{ estimativaConclusaoVolta.ritmo14dTexto }}/d (14d)</span>
-                                            <span v-if="!estimativaConclusaoVolta.concluida">Restam {{ estimativaConclusaoVolta.horasRestantes }}</span>
-                                        </div>
-                                    </div>
                                 </div>
                             </div>
 
                         <!-- ESTEIRA ROTATIVA DE BLOCOS -->
-                        <div :class="(proximoTopicoBlocoAtual && observacaoBlocoAtualCiclo) ? 'xl:col-span-12 xl:row-start-2' : 'xl:col-span-9 xl:col-start-1 xl:row-start-2'"
-                            class="card-saas-container bg-white dark:bg-gradient-to-br dark:from-[#253956] dark:via-[#2b4162] dark:to-[#344f77] rounded-3xl border border-slate-200 dark:border-[#4C6F9F] p-5 sm:p-6 shadow-xs dark:shadow-2xl overflow-hidden">
+                        <div class="xl:col-span-12 xl:row-start-2 card-saas-container bg-white dark:bg-gradient-to-br dark:from-[#253956] dark:via-[#2b4162] dark:to-[#344f77] rounded-3xl border border-slate-200 dark:border-[#4C6F9F] p-5 sm:p-6 shadow-xs dark:shadow-2xl overflow-hidden">
                             <div class="flex items-center justify-between gap-2 mb-3">
                                 <h3 class="font-bold text-slate-900 dark:text-[#F8FAFC] text-base sm:text-lg">Esteira Sequencial de Estudos</h3>
                                 <span class="text-xs font-bold text-slate-400 dark:text-[#CBD5E1] hidden sm:inline">
@@ -1165,9 +1140,8 @@
                         </div>
 
                     <!-- COLUNA LATERAL DIREITA: PAINEL DA PROVA / CONCURSO ALVO -->
-                        <div :class="(proximoTopicoBlocoAtual && observacaoBlocoAtualCiclo) ? 'xl:col-span-3 xl:col-start-10 xl:row-start-1' : 'xl:col-span-3 xl:col-start-10 xl:row-start-1 xl:row-span-2'"
-                            class="flex flex-col">
-                            <div class="card-saas-container card-painel-prova bg-white dark:bg-gradient-to-br dark:from-[#253956] dark:via-[#2b4162] dark:to-[#344f77] rounded-3xl border border-slate-200 dark:border-[#4C6F9F] p-3.5 sm:p-4 shadow-xs dark:shadow-2xl flex-1 flex flex-col gap-3">
+                        <div class="xl:col-span-3 xl:col-start-10 xl:row-start-1 flex flex-col">
+                            <div class="card-saas-container card-painel-prova bg-white dark:bg-gradient-to-br dark:from-[#253956] dark:via-[#2b4162] dark:to-[#344f77] rounded-3xl border border-slate-200 dark:border-[#4C6F9F] p-3 sm:p-3.5 shadow-xs dark:shadow-2xl flex-1 flex flex-col gap-2">
                                 
                                 <!-- HEADER DO PAINEL -->
                                 <div>
@@ -1195,7 +1169,7 @@
                                 </div>
 
                                 <!-- 1. SUBCARD: CONCURSO, ÓRGÃO E CARGO -->
-                                <div class="card-subcard bg-slate-50 dark:bg-[#162335] rounded-2xl p-3 sm:p-3.5 border border-slate-100 dark:border-[#3D5A82] space-y-1.5">
+                                <div class="card-subcard bg-slate-50 dark:bg-[#162335] rounded-2xl p-2.5 border border-slate-100 dark:border-[#3D5A82] space-y-1">
                                     <div class="flex items-center justify-between gap-1 flex-wrap">
                                         <span class="text-[11px] font-bold text-slate-400 dark:text-[#94A3B8] uppercase tracking-wider flex items-center">
                                             <i class="fa-solid fa-building-columns text-blue-400 mr-1.5"></i> Órgão / Concurso
@@ -1222,7 +1196,7 @@
                                 </div>
 
                                 <!-- 2. SUBCARD: DIA DA PROVA & CONTAGEM REGRESSIVA -->
-                                <div class="card-subcard bg-slate-50 dark:bg-[#162335] rounded-2xl p-3.5 sm:p-4 border border-slate-100 dark:border-[#3D5A82] space-y-2.5">
+                                <div class="card-subcard bg-slate-50 dark:bg-[#162335] rounded-2xl p-2.5 border border-slate-100 dark:border-[#3D5A82] space-y-1.5">
                                     <!-- Linha 1: Título e Tag da Zona (Slim, em linha única) -->
                                     <div class="flex items-center justify-between gap-2">
                                         <span class="text-[11px] font-bold text-slate-400 dark:text-[#94A3B8] uppercase tracking-wider flex items-center shrink-0">
@@ -1270,7 +1244,7 @@
                                 </div>
 
                                 <!-- 3. SUBCARD: BANCA EXAMINADORA -->
-                                <div class="card-subcard bg-slate-50 dark:bg-[#162335] rounded-2xl p-3 sm:p-3.5 border border-slate-100 dark:border-[#3D5A82] space-y-1.5">
+                                <div class="card-subcard bg-slate-50 dark:bg-[#162335] rounded-2xl p-2.5 border border-slate-100 dark:border-[#3D5A82] space-y-1">
                                     <div class="flex items-center justify-between">
                                         <span class="text-[11px] font-bold text-slate-400 dark:text-[#94A3B8] uppercase tracking-wider flex items-center">
                                             <i class="fa-solid fa-landmark text-purple-400 mr-1.5"></i> Banca Examinadora
@@ -1292,7 +1266,7 @@
                                 </div>
 
                                 <!-- 4. SUBCARD: NOTA MÍNIMA DE CORTE & COMPARATIVO -->
-                                <div class="card-subcard bg-slate-50 dark:bg-[#162335] rounded-2xl p-4 border border-slate-100 dark:border-[#3D5A82] space-y-2.5">
+                                <div class="card-subcard bg-slate-50 dark:bg-[#162335] rounded-2xl p-2.5 border border-slate-100 dark:border-[#3D5A82] space-y-1.5">
                                     <div class="flex items-center justify-between">
                                         <span class="text-[11px] font-bold text-slate-400 dark:text-[#94A3B8] uppercase tracking-wider flex items-center">
                                             <i class="fa-solid fa-trophy text-amber-400 mr-1.5"></i> Nota Mínima de Corte
@@ -1333,7 +1307,7 @@
                                 </div>
 
                                 <!-- 5. SUBCARD: VAGAS & LOCAL -->
-                                <div class="card-subcard bg-slate-50 dark:bg-[#162335] rounded-2xl p-3.5 border border-slate-100 dark:border-[#3D5A82] space-y-1.5 text-xs">
+                                <div class="card-subcard bg-slate-50 dark:bg-[#162335] rounded-2xl p-2.5 border border-slate-100 dark:border-[#3D5A82] space-y-1 text-xs">
                                     <div class="flex justify-between items-center">
                                         <span class="text-slate-500 dark:text-[#94A3B8] font-medium flex items-center">
                                             <i class="fa-solid fa-users text-blue-400 mr-1.5"></i> Vagas:
@@ -1348,40 +1322,9 @@
                                     </div>
                                 </div>
 
-                                <!-- 6. SUBCARD: ESTRATÉGIA & RITMO ATÉ A PROVA -->
-                                <div class="card-subcard bg-slate-50 dark:bg-[#162335] rounded-2xl p-3.5 border border-slate-100 dark:border-[#3D5A82] flex-1 flex flex-col justify-between gap-2 text-xs">
-                                    <div class="flex items-center justify-between gap-2">
-                                        <span class="text-[11px] font-bold text-slate-400 dark:text-[#94A3B8] uppercase tracking-wider flex items-center">
-                                            <i :class="zonaProva ? zonaProva.iconeAlerta : 'fa-solid fa-route text-blue-400'" class="mr-1.5"></i>
-                                            Estratégia & Ritmo
-                                        </span>
-                                        <span v-if="cicloAtivo" class="text-[10.5px] font-extrabold text-blue-600 dark:text-[#22D3EE]">
-                                            {{ cicloAtivo.carga_horaria_semanal }}h/sem
-                                        </span>
-                                    </div>
-                                    <div class="grid grid-cols-2 gap-2">
-                                        <div class="rounded-xl bg-white dark:bg-[#0E1622] border border-slate-200/80 dark:border-[#2A3F5F] px-2.5 py-1.5">
-                                            <div class="text-[10px] font-semibold text-slate-400 dark:text-[#94A3B8]">Tópicos Restantes</div>
-                                            <div class="text-sm font-black text-slate-800 dark:text-[#F8FAFC] font-mono-timer">
-                                                {{ Math.max(0, (estatisticasEditalAtivo.topicos_total || 0) - (estatisticasEditalAtivo.topicos_vistos || 0)) }}
-                                            </div>
-                                        </div>
-                                        <div class="rounded-xl bg-white dark:bg-[#0E1622] border border-slate-200/80 dark:border-[#2A3F5F] px-2.5 py-1.5">
-                                            <div class="text-[10px] font-semibold text-slate-400 dark:text-[#94A3B8]">Conclusão Edital</div>
-                                            <div class="text-sm font-black text-blue-600 dark:text-[#60A5FA] font-mono-timer">
-                                                {{ percentualGlobalEdital }}%
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <p v-if="zonaProva && zonaProva.orientacoes && zonaProva.orientacoes.length"
-                                        class="text-[11px] text-slate-600 dark:text-[#CBD5E1] font-medium leading-snug">
-                                        <i class="fa-solid fa-bullseye text-amber-500 mr-1 text-[10px]"></i>{{ zonaProva.orientacoes[0] }}
-                                    </p>
-                                </div>
-
                                 <!-- BOTÃO INSIGHTS DE IA (COACH DE ESTUDOS) -->
                                 <button @click="abrirModalInsightsIA()"
-                                    class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-amber-500/15 via-amber-500/10 to-indigo-500/15 hover:from-amber-500/25 hover:via-amber-500/15 hover:to-indigo-500/25 text-slate-800 dark:text-[#F8FAFC] font-bold text-xs border border-amber-500/30 dark:border-amber-400/35 shadow-xs hover:shadow-md transition-all flex items-center justify-between active:scale-98 group cursor-pointer"
+                                    class="mt-auto w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-amber-500/15 via-amber-500/10 to-indigo-500/15 hover:from-amber-500/25 hover:via-amber-500/15 hover:to-indigo-500/25 text-slate-800 dark:text-[#F8FAFC] font-bold text-xs border border-amber-500/30 dark:border-amber-400/35 shadow-xs hover:shadow-md transition-all flex items-center justify-between active:scale-98 group cursor-pointer"
                                     title="Abrir diagnóstico inteligente e orientações do Coach de IA">
                                     <div class="flex items-center gap-2">
                                         <span class="w-6 h-6 rounded-lg bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center text-xs group-hover:scale-110 transition-transform">
