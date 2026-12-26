@@ -2913,25 +2913,44 @@ const app = createApp({
             if (!bruto) return [];
 
             const limpar = (s) => String(s || '').replace(/\s+/g, ' ').trim().replace(/[.;]+$/, '').trim();
+            const splitPorPontoSeguro = (str) => {
+                // Não quebra logo após numeração de tópico (ex.: "1.1. ", "10.4. ") nem após "nº" / "art." / "inc."
+                return str
+                    .split(/(?<![0-9])(?<!\b(?:art|inc|par|al|cap|sec|fl|fls|pag|pág|ref|ex|obs))\.\s+(?=[A-ZÁÉÍÓÚÂÊÔÃÕÇ0-9])|;\s+/i)
+                    .map(limpar)
+                    .filter(Boolean);
+            };
+
+            const linhas = bruto.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
 
             if (modo === 'linha') {
-                return bruto.split(/\r?\n/).map(limpar).filter(Boolean);
+                return linhas.map(limpar).filter(Boolean);
             }
 
             if (modo === 'ponto') {
                 const junto = bruto.replace(/\r?\n+/g, ' ');
-                return junto.split(/(?<=\.)\s+(?=[A-ZÁÉÍÓÚÂÊÔÃÕÇ0-9])|(?<=\.);\s*|;\s*/).map(limpar).filter(Boolean);
+                return splitPorPontoSeguro(junto);
             }
 
             // Modo automático:
-            // Detecta se há quebras de linha no meio de frase (começando com minúscula) ou frases coladas com ". " no meio da linha
-            const linhas = bruto.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+            // Se houver linhas começando com numeração (ex.: "1.1. Princípios...", "11 Lei...") -> respeita cada linha fielmente!
+            const regexInicioNumerado = /^\d+(?:\.\d+)*[\.\)\-\s]+/;
+            const qtdLinhasNumeradas = linhas.filter(l => regexInicioNumerado.test(l)).length;
             const temContinuacaoMinuscula = linhas.some((l, idx) => idx > 0 && /^[a-záéíóúâêôãõç]/.test(l));
-            const temFraseComPontoMeio = linhas.some(l => /\.\s+[A-ZÁÉÍÓÚÂÊÔÃÕÇ0-9]/.test(l));
 
-            if (temContinuacaoMinuscula || (linhas.length <= 2 && temFraseComPontoMeio) || temFraseComPontoMeio) {
+            if (qtdLinhasNumeradas >= 2 && !temContinuacaoMinuscula) {
+                return linhas.map(limpar).filter(Boolean);
+            }
+
+            // Verifica ponto final real no meio da linha (ignorando a numeração inicial "1.1. ")
+            const temFraseComPontoMeio = linhas.some(l => {
+                const semPrefixo = l.replace(regexInicioNumerado, '');
+                return /(?<![0-9])\.\s+[A-ZÁÉÍÓÚÂÊÔÃÕÇ]/.test(semPrefixo);
+            });
+
+            if (temContinuacaoMinuscula || (linhas.length <= 2 && temFraseComPontoMeio) || (qtdLinhasNumeradas === 0 && temFraseComPontoMeio)) {
                 const junto = bruto.replace(/\r?\n+/g, ' ');
-                return junto.split(/(?<=\.)\s+(?=[A-ZÁÉÍÓÚÂÊÔÃÕÇ0-9])|;\s+/).map(limpar).filter(Boolean);
+                return splitPorPontoSeguro(junto);
             }
 
             return linhas.map(limpar).filter(Boolean);
