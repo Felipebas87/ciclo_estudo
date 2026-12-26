@@ -6,10 +6,12 @@ from app.database import get_db
 from app.models.edital import Edital
 from app.models.disciplina import Disciplina
 from app.models.topico import Topico
+from app.models.sessao import SessaoEstudo
 from app.models.tec_taxonomia import TopicoEstudoTecDePara
 from app.schemas.edital import (
     EditalResponse,
     EditalCreate,
+    DisciplinaCreate,
     DisciplinaResponse,
     DisciplinaUpdate,
     TopicoEmAndamentoUpdate,
@@ -173,6 +175,8 @@ def atualizar_disciplina(disciplina_id: int, dados: DisciplinaUpdate, db: Sessio
         disc.nome = dados.nome
     if dados.categoria is not None:
         disc.categoria = dados.categoria
+    if dados.grupo_conhecimento is not None:
+        disc.grupo_conhecimento = dados.grupo_conhecimento
     if dados.peso_prova is not None:
         disc.peso_prova = dados.peso_prova
     if dados.relevancia_dificuldade is not None:
@@ -218,6 +222,59 @@ def definir_topico_em_andamento(
         "disciplina_id": disc.id,
         "topico_em_andamento_id": disc.topico_em_andamento_id,
     }
+
+@router.post("/{edital_id}/disciplinas", response_model=DisciplinaResponse)
+def adicionar_disciplina_ao_edital(edital_id: int, dados: DisciplinaCreate, db: Session = Depends(get_db)):
+    edital = db.query(Edital).filter(Edital.id == edital_id).first()
+    if not edital:
+        raise HTTPException(status_code=404, detail="Edital não encontrado")
+
+    nome_limpo = (dados.nome or "").strip().rstrip(":").strip().upper()[:150]
+    if not nome_limpo:
+        raise HTTPException(status_code=400, detail="Informe o nome da disciplina.")
+
+    grupo = (dados.grupo_conhecimento or "BASICOS").upper()
+    if grupo not in ("BASICOS", "ESPECIFICOS"):
+        grupo = "BASICOS"
+
+    disc = Disciplina(
+        edital_id=edital_id,
+        nome=nome_limpo,
+        categoria=dados.categoria or "TEORICA_DIREITO",
+        grupo_conhecimento=grupo,
+        peso_prova=dados.peso_prova if dados.peso_prova is not None else 1.0,
+        relevancia_dificuldade=dados.relevancia_dificuldade if dados.relevancia_dificuldade is not None else 3,
+        incluir_no_ciclo=bool(dados.incluir_no_ciclo),
+        qtd_questoes_prova=dados.qtd_questoes_prova,
+    )
+    db.add(disc)
+    db.flush()
+
+    for idx, t_in in enumerate(dados.topicos or []):
+        titulo = (t_in.titulo or "").strip().rstrip(".;")
+        if not titulo:
+            continue
+        db.add(Topico(
+            disciplina_id=disc.id,
+            titulo=titulo,
+            ordem=t_in.ordem if t_in.ordem is not None else idx,
+            concluido=bool(t_in.concluido),
+            mais_cobrado=bool(t_in.mais_cobrado),
+            prioridade=t_in.prioridade,
+        ))
+
+    db.commit()
+    db.refresh(disc)
+    return disc
+
+@router.delete("/disciplinas/{disciplina_id}")
+def excluir_disciplina(disciplina_id: int, db: Session = Depends(get_db)):
+    disc = db.query(Disciplina).filter(Disciplina.id == disciplina_id).first()
+    if not disc:
+        raise HTTPException(status_code=404, detail="Disciplina não encontrada")
+    db.delete(disc)
+    db.commit()
+    return {"mensagem": "Disciplina excluída com sucesso"}
 
 @router.post("/disciplinas/{disciplina_id}/topicos", response_model=TopicoResponse)
 def adicionar_topico(disciplina_id: int, dados: TopicoCreate, db: Session = Depends(get_db)):
@@ -265,6 +322,23 @@ def atualizar_topico(topico_id: int, dados: TopicoUpdate, db: Session = Depends(
     db.commit()
     db.refresh(topico)
     return topico
+
+@router.delete("/topicos/{topico_id}")
+def excluir_topico(topico_id: int, db: Session = Depends(get_db)):
+    topico = db.query(Topico).filter(Topico.id == topico_id).first()
+    if not topico:
+        raise HTTPException(status_code=404, detail="Tópico não encontrado")
+
+    # Limpa referências antes de remover para evitar erro de chave estrangeira
+    db.query(SessaoEstudo).filter(SessaoEstudo.topico_id == topico_id).update(
+        {"topico_id": None}, synchronize_session=False
+    )
+    db.query(Disciplina).filter(Disciplina.topico_em_andamento_id == topico_id).update(
+        {"topico_em_andamento_id": None}, synchronize_session=False
+    )
+    db.delete(topico)
+    db.commit()
+    return {"mensagem": "Tópico excluído com sucesso"}
 
 @router.delete("/{edital_id}")
 def excluir_edital(edital_id: int, db: Session = Depends(get_db)):

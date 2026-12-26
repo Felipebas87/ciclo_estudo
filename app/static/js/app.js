@@ -3188,6 +3188,191 @@ const app = createApp({
             }
         }
 
+        // ==========================================
+        // EDITOR DE EDITAL (DISCIPLINAS E TÓPICOS)
+        // ==========================================
+        const editaisExpandidosMap = ref({});
+
+        const editalEstaEmPreparacao = (ed) => {
+            if (!ed || ed.encerrado) return false;
+            if (cicloAtivo.value?.edital_id) {
+                return Number(ed.id) === Number(cicloAtivo.value.edital_id);
+            }
+            return true;
+        };
+
+        const isEditalExpandido = (ed) => {
+            if (!ed) return false;
+            const override = editaisExpandidosMap.value[ed.id];
+            if (override !== undefined) return Boolean(override);
+            return editalEstaEmPreparacao(ed);
+        };
+
+        const toggleEditalExpandido = (ed) => {
+            if (!ed) return;
+            editaisExpandidosMap.value = {
+                ...editaisExpandidosMap.value,
+                [ed.id]: !isEditalExpandido(ed)
+            };
+        };
+
+        const modalEditarEditalAberto = ref(false);
+        const editalEmEdicao = ref(null);
+        const salvandoEditalEditor = ref(false);
+        const discExpandidaEditorId = ref(null);
+        const novoTopicoPorDiscEditor = ref({});
+        const formNovaDiscEdital = ref({
+            nome: '',
+            grupo_conhecimento: 'BASICOS',
+            categoria: 'TEORICA_DIREITO',
+            peso_prova: 1.0,
+            relevancia_dificuldade: 3,
+            texto_topicos: ''
+        });
+
+        const recarregarEditalEmEdicao = async (editalId) => {
+            const res = await fetch(`/api/editais/${editalId}`, { cache: 'no-store' });
+            if (res.ok) {
+                const atualizado = await res.json();
+                editalEmEdicao.value = atualizado;
+                const idx = editais.value.findIndex(e => Number(e.id) === Number(editalId));
+                if (idx !== -1) {
+                    editais.value[idx] = atualizado;
+                }
+            }
+        };
+
+        const abrirModalEditarEdital = async (ed) => {
+            if (!ed) return;
+            formNovaDiscEdital.value = {
+                nome: '',
+                grupo_conhecimento: 'BASICOS',
+                categoria: 'TEORICA_DIREITO',
+                peso_prova: 1.0,
+                relevancia_dificuldade: 3,
+                texto_topicos: ''
+            };
+            novoTopicoPorDiscEditor.value = {};
+            discExpandidaEditorId.value = null;
+            editalEmEdicao.value = ed;
+            modalEditarEditalAberto.value = true;
+            await recarregarEditalEmEdicao(ed.id);
+        };
+
+        const fecharModalEditarEdital = () => {
+            modalEditarEditalAberto.value = false;
+            editalEmEdicao.value = null;
+        };
+
+        const previewTopicosNovaDiscEdital = computed(() => {
+            return extrairListaTopicosWizard(formNovaDiscEdital.value.texto_topicos, 'auto');
+        });
+
+        const adicionarDisciplinaNoEditor = async () => {
+            if (!editalEmEdicao.value) return;
+            const nome = (formNovaDiscEdital.value.nome || '').trim().replace(/:+$/, '').trim();
+            if (!nome) {
+                mostrarAlerta('Informe o nome da disciplina.', 'aviso');
+                return;
+            }
+            const topicosTitulos = extrairListaTopicosWizard(formNovaDiscEdital.value.texto_topicos, 'auto');
+            salvandoEditalEditor.value = true;
+            try {
+                const res = await fetch(`/api/editais/${editalEmEdicao.value.id}/disciplinas`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        nome,
+                        grupo_conhecimento: formNovaDiscEdital.value.grupo_conhecimento,
+                        categoria: formNovaDiscEdital.value.categoria,
+                        peso_prova: Number(formNovaDiscEdital.value.peso_prova || 1.0),
+                        relevancia_dificuldade: Number(formNovaDiscEdital.value.relevancia_dificuldade || 3),
+                        incluir_no_ciclo: false,
+                        topicos: topicosTitulos.map((titulo, idx) => ({ titulo, ordem: idx }))
+                    })
+                });
+                if (res.ok) {
+                    const nova = await res.json();
+                    await recarregarEditalEmEdicao(editalEmEdicao.value.id);
+                    discExpandidaEditorId.value = nova.id;
+                    formNovaDiscEdital.value.nome = '';
+                    formNovaDiscEdital.value.texto_topicos = '';
+                    mostrarAlerta(`Disciplina "${nova.nome}" adicionada ao edital!`, 'sucesso');
+                } else {
+                    const err = await res.json().catch(() => ({}));
+                    mostrarAlerta(err.detail || 'Erro ao adicionar disciplina.', 'erro');
+                }
+            } catch (e) {
+                mostrarAlerta('Erro de conexão ao adicionar disciplina.', 'erro');
+            } finally {
+                salvandoEditalEditor.value = false;
+            }
+        };
+
+        const excluirDisciplinaNoEditor = async (disc) => {
+            if (!editalEmEdicao.value || !disc) return;
+            if (!confirm(`Remover a disciplina "${disc.nome}" e todos os seus tópicos deste edital?`)) return;
+            try {
+                const res = await fetch(`/api/editais/disciplinas/${disc.id}`, { method: 'DELETE' });
+                if (res.ok) {
+                    await recarregarEditalEmEdicao(editalEmEdicao.value.id);
+                    if (discExpandidaEditorId.value === disc.id) discExpandidaEditorId.value = null;
+                    mostrarAlerta(`Disciplina "${disc.nome}" removida.`, 'sucesso');
+                } else {
+                    const err = await res.json().catch(() => ({}));
+                    mostrarAlerta(err.detail || 'Erro ao remover disciplina.', 'erro');
+                }
+            } catch (e) {
+                mostrarAlerta('Erro de rede ao remover disciplina.', 'erro');
+            }
+        };
+
+        const adicionarTopicoNoEditor = async (disc) => {
+            if (!editalEmEdicao.value || !disc) return;
+            const titulo = (novoTopicoPorDiscEditor.value[disc.id] || '').trim();
+            if (!titulo) {
+                mostrarAlerta('Digite o nome do tópico.', 'aviso');
+                return;
+            }
+            try {
+                const res = await fetch(`/api/editais/disciplinas/${disc.id}/topicos`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        titulo,
+                        ordem: (disc.topicos || []).length
+                    })
+                });
+                if (res.ok) {
+                    novoTopicoPorDiscEditor.value = { ...novoTopicoPorDiscEditor.value, [disc.id]: '' };
+                    await recarregarEditalEmEdicao(editalEmEdicao.value.id);
+                    mostrarAlerta('Tópico adicionado!', 'sucesso');
+                } else {
+                    const err = await res.json().catch(() => ({}));
+                    mostrarAlerta(err.detail || 'Erro ao adicionar tópico.', 'erro');
+                }
+            } catch (e) {
+                mostrarAlerta('Erro de conexão ao adicionar tópico.', 'erro');
+            }
+        };
+
+        const excluirTopicoNoEditor = async (disc, top) => {
+            if (!editalEmEdicao.value || !top) return;
+            if (!confirm(`Remover o tópico "${top.titulo}" de ${disc.nome}?`)) return;
+            try {
+                const res = await fetch(`/api/editais/topicos/${top.id}`, { method: 'DELETE' });
+                if (res.ok) {
+                    await recarregarEditalEmEdicao(editalEmEdicao.value.id);
+                    mostrarAlerta('Tópico removido.', 'sucesso');
+                } else {
+                    const err = await res.json().catch(() => ({}));
+                    mostrarAlerta(err.detail || 'Erro ao remover tópico.', 'erro');
+                }
+            } catch (e) {
+                mostrarAlerta('Erro de conexão ao remover tópico.', 'erro');
+            }
+        };
+
         const carregarEditalVerticalizado = async (id) => {
             await carregarDashboardData(id);
             abaAtiva.value = 'verticalizado';
@@ -8389,6 +8574,23 @@ const app = createApp({
             selecionarBlocoManual,
             gerarCicloNovoComEdital,
             excluirEdital,
+            editaisExpandidosMap,
+            editalEstaEmPreparacao,
+            isEditalExpandido,
+            toggleEditalExpandido,
+            modalEditarEditalAberto,
+            editalEmEdicao,
+            salvandoEditalEditor,
+            discExpandidaEditorId,
+            novoTopicoPorDiscEditor,
+            formNovaDiscEdital,
+            previewTopicosNovaDiscEdital,
+            abrirModalEditarEdital,
+            fecharModalEditarEdital,
+            adicionarDisciplinaNoEditor,
+            excluirDisciplinaNoEditor,
+            adicionarTopicoNoEditor,
+            excluirTopicoNoEditor,
 
             // Sessões e Modais
             modalCheckinAberto,
