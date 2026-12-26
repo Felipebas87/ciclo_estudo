@@ -493,6 +493,7 @@ def configurar_ciclo_personalizado(
     itens: List[Dict[str, Any]],
     qtd_revisoes_anki: int = 1,
     duracao_revisao_anki: int = 30,
+    posicoes_anki: Optional[List[int]] = None,
     alternancias: Optional[List[Dict[str, Any]]] = None,
 ) -> CicloEstudos:
     """
@@ -567,30 +568,44 @@ def configurar_ciclo_personalizado(
     dur_anki = max(10, min(180, int(duracao_revisao_anki or 30)))
 
     sequencia_final: List[Tuple[int, int]] = []
+    posicoes_salvas: List[int] = []
     if qtd_anki == 0:
         sequencia_final = list(regulares)
     else:
         revisao_disc = _obter_ou_criar_disciplina_anki(db, ciclo.edital_id)
         n = len(regulares)
-        if qtd_anki == 1:
-            meio = n // 2
-            sequencia_final = regulares[:meio] + [(revisao_disc.id, dur_anki)] + regulares[meio:]
+
+        if posicoes_anki is not None and len(posicoes_anki) > 0:
+            for p_raw in posicoes_anki[:qtd_anki]:
+                try:
+                    p_val = max(0, min(n, int(p_raw)))
+                except (TypeError, ValueError):
+                    p_val = n
+                posicoes_salvas.append(p_val)
+            while len(posicoes_salvas) < qtd_anki:
+                posicoes_salvas.append(n)
+        elif qtd_anki == 1:
+            posicoes_salvas = [n // 2]
         else:
             pontos_insercao = set()
             for i in range(qtd_anki):
                 pos = max(1, min(n, round((i + 1) * n / qtd_anki)))
-                # Evita colisão quando qtd_anki <= n
                 while pos in pontos_insercao and pos < n:
                     pos += 1
                 pontos_insercao.add(pos)
+            posicoes_salvas = sorted(pontos_insercao)
+            while len(posicoes_salvas) < qtd_anki:
+                posicoes_salvas.append(n)
 
-            extras = max(0, qtd_anki - len(pontos_insercao))
-            for idx, reg_item in enumerate(regulares, start=1):
-                sequencia_final.append(reg_item)
-                if idx in pontos_insercao:
-                    sequencia_final.append((revisao_disc.id, dur_anki))
-            for _ in range(extras):
+        contagem_por_pos: Dict[int, int] = {}
+        for p in posicoes_salvas:
+            contagem_por_pos[p] = contagem_por_pos.get(p, 0) + 1
+
+        for idx in range(n + 1):
+            for _ in range(contagem_por_pos.get(idx, 0)):
                 sequencia_final.append((revisao_disc.id, dur_anki))
+            if idx < n:
+                sequencia_final.append(regulares[idx])
 
     # Limpa qualquer estado concluido=True residual de voltas anteriores antes de reconfigurar
     reparar_progresso_volta_ciclo(db, ciclo)
@@ -666,6 +681,7 @@ def configurar_ciclo_personalizado(
         {
             "qtd_revisoes_anki": qtd_anki,
             "duracao_revisao_anki": dur_anki,
+            "posicoes_anki": posicoes_salvas,
             "alternancias": regras_limpas,
         },
         ensure_ascii=False,

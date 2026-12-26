@@ -209,6 +209,7 @@ def configurar_ciclo(ciclo_id: int, dados: CicloConfigurarRequest, db: Session =
             itens=[{"disciplina_id": it.disciplina_id, "duracao_minutos": it.duracao_minutos} for it in dados.itens],
             qtd_revisoes_anki=dados.qtd_revisoes_anki,
             duracao_revisao_anki=dados.duracao_revisao_anki,
+            posicoes_anki=dados.posicoes_anki,
             alternancias=[{"disc_a_id": a.disc_a_id, "disc_b_id": a.disc_b_id} for a in dados.alternancias],
         )
         ciclo_atualizado = (

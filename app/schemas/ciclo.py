@@ -73,6 +73,7 @@ class CicloConfigurarRequest(BaseModel):
     itens: List[BlocoConfigItem]
     qtd_revisoes_anki: int = 1
     duracao_revisao_anki: int = 30
+    posicoes_anki: Optional[List[int]] = None
     alternancias: List[AlternanciaDisciplinasItem] = []
 
 class AvancarCicloResponse(BaseModel):

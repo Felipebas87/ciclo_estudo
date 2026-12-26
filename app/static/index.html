@@ -11263,13 +11263,13 @@
                                     Revisões Anki por Volta
                                 </div>
                                 <p class="text-xs text-slate-600 dark:text-[#94A3B8] mt-0.5">
-                                    Escolha quantos blocos de Revisão Anki serão distribuídos automaticamente ao longo da esteira
+                                    Escolha quantos blocos de Revisão Anki terão e em qual posição da esteira cada um ficará
                                 </p>
                             </div>
                             <div class="flex items-center gap-3 self-start sm:self-center">
                                 <div class="flex items-center gap-1 bg-white dark:bg-[#0F1726] rounded-xl border border-purple-200 dark:border-purple-500/30 p-1">
                                     <button type="button"
-                                        @click="configCicloForm.qtd_revisoes_anki = Math.max(0, Number(configCicloForm.qtd_revisoes_anki || 0) - 1)"
+                                        @click="ajustarQtdRevisoesAnkiConfig(-1)"
                                         class="w-8 h-8 rounded-lg hover:bg-purple-100 dark:hover:bg-purple-500/20 text-purple-700 dark:text-purple-300 font-black cursor-pointer">
                                         -
                                     </button>
@@ -11277,7 +11277,7 @@
                                         {{ configCicloForm.qtd_revisoes_anki }}
                                     </span>
                                     <button type="button"
-                                        @click="configCicloForm.qtd_revisoes_anki = Math.min(10, Number(configCicloForm.qtd_revisoes_anki || 0) + 1)"
+                                        @click="ajustarQtdRevisoesAnkiConfig(1)"
                                         class="w-8 h-8 rounded-lg hover:bg-purple-100 dark:hover:bg-purple-500/20 text-purple-700 dark:text-purple-300 font-black cursor-pointer">
                                         +
                                     </button>
@@ -11289,6 +11289,47 @@
                                     <option :value="45">45 min cada</option>
                                     <option :value="60">60 min cada</option>
                                 </select>
+                            </div>
+                        </div>
+
+                        <!-- POSIÇÃO DE CADA REVISÃO ANKI NA ESTEIRA -->
+                        <div v-if="configCicloForm.qtd_revisoes_anki > 0 && configCicloForm.itens.length > 0"
+                            class="pt-3 border-t border-purple-200/70 dark:border-purple-500/20 space-y-2">
+                            <p class="text-[11px] font-bold text-purple-700 dark:text-purple-300 uppercase tracking-wider">
+                                Posição na Esteira
+                            </p>
+                            <div v-for="(posAnki, idxAnki) in configCicloForm.posicoes_anki.slice(0, configCicloForm.qtd_revisoes_anki)"
+                                :key="'pos-anki-' + idxAnki"
+                                class="flex flex-wrap items-center justify-between gap-2 bg-white dark:bg-[#0F1726] border border-purple-200/80 dark:border-purple-500/30 rounded-xl px-3 py-2">
+                                <span class="text-xs font-extrabold text-purple-800 dark:text-purple-200 flex items-center gap-1.5">
+                                    <i class="fa-solid fa-brain text-[11px]"></i>
+                                    Revisão Anki #{{ idxAnki + 1 }}
+                                </span>
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <select v-model.number="configCicloForm.posicoes_anki[idxAnki]"
+                                        class="text-xs font-bold bg-purple-50/70 dark:bg-[#1B2638] text-slate-800 dark:text-white border border-purple-200 dark:border-purple-500/30 rounded-lg px-2.5 py-1.5 outline-none cursor-pointer">
+                                        <option :value="0">Início (antes de #1 {{ configCicloForm.itens[0]?.nome }})</option>
+                                        <option v-for="(itOpt, optIdx) in configCicloForm.itens" :key="'opt-' + idxAnki + '-' + optIdx"
+                                            :value="optIdx + 1">
+                                            {{ (optIdx + 1 === configCicloForm.itens.length) ? `No final (após #${optIdx + 1} ${itOpt.nome})` : `Após #${optIdx + 1} ${itOpt.nome}` }}
+                                        </option>
+                                    </select>
+                                    <button type="button" @click="moverPosicaoAnkiConfig(idxAnki, -1)"
+                                        :disabled="posAnki <= 0" title="Mover para antes"
+                                        class="w-7 h-7 rounded-lg border border-slate-200 dark:border-[#24324A] text-slate-600 dark:text-slate-200 hover:bg-purple-50 dark:hover:bg-purple-500/20 disabled:opacity-40 cursor-pointer flex items-center justify-center">
+                                        <i class="fa-solid fa-arrow-up text-[10px]"></i>
+                                    </button>
+                                    <button type="button" @click="moverPosicaoAnkiConfig(idxAnki, 1)"
+                                        :disabled="posAnki >= configCicloForm.itens.length" title="Mover para depois"
+                                        class="w-7 h-7 rounded-lg border border-slate-200 dark:border-[#24324A] text-slate-600 dark:text-slate-200 hover:bg-purple-50 dark:hover:bg-purple-500/20 disabled:opacity-40 cursor-pointer flex items-center justify-center">
+                                        <i class="fa-solid fa-arrow-down text-[10px]"></i>
+                                    </button>
+                                    <button type="button" @click="colocarAnkiNoFinalConfig(idxAnki)"
+                                        :disabled="posAnki >= configCicloForm.itens.length"
+                                        class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-purple-600 hover:bg-purple-700 disabled:opacity-40 text-white cursor-pointer">
+                                        Final
+                                    </button>
+                                </div>
                             </div>
                         </div>
                     </div>

@@ -7949,10 +7949,57 @@ const app = createApp({
             itens: [],
             qtd_revisoes_anki: 1,
             duracao_revisao_anki: 30,
+            posicoes_anki: [],
             alternancias: [],
             novaDiscAId: null,
             novaDiscBId: null
         });
+
+        const calcularPosicoesAnkiPadrao = (qtdAnki, totalRegulares) => {
+            const q = Math.max(0, Math.min(10, Number(qtdAnki || 0)));
+            const n = Math.max(0, Number(totalRegulares || 0));
+            if (q === 0) return [];
+            if (q === 1) return [Math.floor(n / 2)];
+            const pontos = new Set();
+            for (let i = 0; i < q; i++) {
+                let pos = Math.max(1, Math.min(n, Math.round(((i + 1) * n) / q)));
+                while (pontos.has(pos) && pos < n) pos += 1;
+                pontos.add(pos);
+            }
+            const out = Array.from(pontos).sort((a, b) => a - b);
+            while (out.length < q) out.push(n);
+            return out;
+        };
+
+        const ajustarQtdRevisoesAnkiConfig = (delta) => {
+            const atual = Number(configCicloForm.value.qtd_revisoes_anki || 0);
+            const novaQtd = Math.max(0, Math.min(10, atual + delta));
+            const n = (configCicloForm.value.itens || []).length;
+            let pos = Array.isArray(configCicloForm.value.posicoes_anki)
+                ? [...configCicloForm.value.posicoes_anki]
+                : [];
+            pos = pos.map(p => Math.max(0, Math.min(n, Number(p) || 0)));
+            while (pos.length < novaQtd) pos.push(n);
+            if (pos.length > novaQtd) pos = pos.slice(0, novaQtd);
+            configCicloForm.value.qtd_revisoes_anki = novaQtd;
+            configCicloForm.value.posicoes_anki = pos;
+        };
+
+        const moverPosicaoAnkiConfig = (ankiIdx, delta) => {
+            const n = (configCicloForm.value.itens || []).length;
+            const pos = [...(configCicloForm.value.posicoes_anki || [])];
+            if (ankiIdx < 0 || ankiIdx >= pos.length) return;
+            pos[ankiIdx] = Math.max(0, Math.min(n, Number(pos[ankiIdx] || 0) + delta));
+            configCicloForm.value.posicoes_anki = pos;
+        };
+
+        const colocarAnkiNoFinalConfig = (ankiIdx) => {
+            const n = (configCicloForm.value.itens || []).length;
+            const pos = [...(configCicloForm.value.posicoes_anki || [])];
+            if (ankiIdx < 0 || ankiIdx >= pos.length) return;
+            pos[ankiIdx] = n;
+            configCicloForm.value.posicoes_anki = pos;
+        };
 
         const disciplinasDisponiveisEditalAtual = computed(() => {
             const editalId = cicloAtivo.value?.edital_id;
@@ -8000,23 +8047,24 @@ const app = createApp({
 
             const ankiItem = { nome: 'REVISÃO ANKI', duracao_minutos: durAnki, isAnki: true, isAlternada: false };
             const n = regulares.length;
-            if (qtdAnki === 1) {
-                const meio = Math.floor(n / 2);
-                return [...regulares.slice(0, meio), ankiItem, ...regulares.slice(meio)];
+            let posicoes = Array.isArray(configCicloForm.value.posicoes_anki)
+                ? configCicloForm.value.posicoes_anki.slice(0, qtdAnki).map(p => Math.max(0, Math.min(n, Number(p) || 0)))
+                : [];
+            if (posicoes.length !== qtdAnki) {
+                posicoes = calcularPosicoesAnkiPadrao(qtdAnki, n);
             }
-            const pontos = new Set();
-            for (let i = 0; i < qtdAnki; i++) {
-                let pos = Math.max(1, Math.min(n, Math.round(((i + 1) * n) / qtdAnki)));
-                while (pontos.has(pos) && pos < n) pos += 1;
-                pontos.add(pos);
-            }
-            const out = [];
-            regulares.forEach((item, idx) => {
-                out.push(item);
-                if (pontos.has(idx + 1)) out.push(ankiItem);
+
+            const contagemPorPos = {};
+            posicoes.forEach(p => {
+                contagemPorPos[p] = (contagemPorPos[p] || 0) + 1;
             });
-            const extras = Math.max(0, qtdAnki - pontos.size);
-            for (let i = 0; i < extras; i++) out.push(ankiItem);
+
+            const out = [];
+            for (let idx = 0; idx <= n; idx++) {
+                const c = contagemPorPos[idx] || 0;
+                for (let k = 0; k < c; k++) out.push(ankiItem);
+                if (idx < n) out.push(regulares[idx]);
+            }
             return out;
         });
 
@@ -8035,6 +8083,7 @@ const app = createApp({
             let alternancias = [];
             let durAnki = ankiBlocos.length > 0 ? Number(ankiBlocos[0].duracao_minutos || 30) : 30;
             let qtdAnki = ankiBlocos.length;
+            let posicoesAnkiSalvas = null;
             if (cicloAtivo.value.config_ciclo_json) {
                 try {
                     const parsed = JSON.parse(cicloAtivo.value.config_ciclo_json);
@@ -8048,7 +8097,29 @@ const app = createApp({
                     if (parsed.qtd_revisoes_anki !== undefined && parsed.qtd_revisoes_anki !== null) {
                         qtdAnki = Number(parsed.qtd_revisoes_anki);
                     }
+                    if (Array.isArray(parsed.posicoes_anki)) {
+                        posicoesAnkiSalvas = parsed.posicoes_anki.map(p => Math.max(0, Math.min(regulares.length, Number(p) || 0)));
+                    }
                 } catch (e) { /* ignore malformed */ }
+            }
+
+            // Se ainda não houver posicoes_anki salvas, infere a posição exata atual dos blocos Anki na esteira
+            if (!posicoesAnkiSalvas || posicoesAnkiSalvas.length !== qtdAnki) {
+                const inferidas = [];
+                let regVistos = 0;
+                blocos.forEach(b => {
+                    const isAnki = b.disciplina?.categoria === 'REVISAO_ANKI' || b.disciplina?.nome === 'REVISÃO ANKI';
+                    if (isAnki) {
+                        inferidas.push(regVistos);
+                    } else {
+                        regVistos += 1;
+                    }
+                });
+                if (inferidas.length === qtdAnki) {
+                    posicoesAnkiSalvas = inferidas;
+                } else {
+                    posicoesAnkiSalvas = calcularPosicoesAnkiPadrao(qtdAnki, regulares.length);
+                }
             }
 
             const disp = disciplinasDisponiveisEditalAtual.value;
@@ -8056,6 +8127,7 @@ const app = createApp({
                 itens: regulares,
                 qtd_revisoes_anki: qtdAnki,
                 duracao_revisao_anki: durAnki,
+                posicoes_anki: posicoesAnkiSalvas,
                 alternancias,
                 novaDiscAId: disp[0] ? Number(disp[0].id) : null,
                 novaDiscBId: disp[1] ? Number(disp[1].id) : null
@@ -8213,6 +8285,9 @@ const app = createApp({
                         duracao_minutos: Number(it.duracao_minutos || 60)
                     })),
                     qtd_revisoes_anki: Number(configCicloForm.value.qtd_revisoes_anki || 0),
+                    posicoes_anki: Array.isArray(configCicloForm.value.posicoes_anki)
+                        ? configCicloForm.value.posicoes_anki.slice(0, Number(configCicloForm.value.qtd_revisoes_anki || 0)).map(p => Math.max(0, Math.min(configCicloForm.value.itens.length, Number(p) || 0)))
+                        : null,
                     duracao_revisao_anki: Number(configCicloForm.value.duracao_revisao_anki || 30),
                     alternancias: (configCicloForm.value.alternancias || []).map(r => ({
                         disc_a_id: Number(r.disc_a_id),
@@ -8665,6 +8740,9 @@ const app = createApp({
             configCicloForm,
             disciplinasDisponiveisEditalAtual,
             previewEsteiraConfigCiclo,
+            ajustarQtdRevisoesAnkiConfig,
+            moverPosicaoAnkiConfig,
+            colocarAnkiNoFinalConfig,
             obterNomeDisciplinaPorId,
             obterParAlternanciaItem,
             abrirModalConfigCiclo,

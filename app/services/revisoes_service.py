@@ -410,6 +410,7 @@ def diagnosticar_fila_revisoes_anki(
                 "peso_prova": d.peso_prova,
                 "prioridade": t.prioridade,
                 "mais_cobrado": bool(t.mais_cobrado),
+                "estudado_na_preparacao": len(lista_s) > 0,
                 "questoes_resolvidas": q_tot,
                 "acertos": ac_tot,
                 "erros": er_tot,
@@ -442,62 +443,32 @@ def diagnosticar_fila_revisoes_anki(
                 "ultima_observacao_sessao_id": ult_obs_obj.id if ult_obs_obj else None,
             })
 
-    # Se nenhum tópico foi estudado ainda, cria sugestão inicial com o primeiro tópico P1 do edital
-    if not topicos_analisados and disciplinas_validas:
-        d0 = disciplinas_validas[0]
-        t0 = (d0.topicos or [None])[0]
-        if t0:
-            tecnica0 = CATALOGO_TECNICAS_MEMORIZACAO[1]
-            topicos_analisados.append({
-                "topico_id": t0.id,
-                "topico_titulo": t0.titulo,
-                "disciplina_id": d0.id,
-                "disciplina_nome": d0.nome,
-                "grupo_conhecimento": d0.grupo_conhecimento,
-                "peso_prova": d0.peso_prova,
-                "prioridade": t0.prioridade,
-                "mais_cobrado": bool(t0.mais_cobrado),
-                "questoes_resolvidas": 0,
-                "acertos": 0,
-                "erros": 0,
-                "tempo_estudado_min": 0,
-                "taxa_acerto_perc": 0.0,
-                "qtd_passagens_ciclo": 0,
-                "qtd_revisoes_feitas": 0,
-                "ultima_data_iso": hoje.isoformat(),
-                "ultima_data_fmt": hoje.strftime("%d/%m/%Y"),
-                "dias_desde_ultimo_estudo": 0,
-                "proxima_revisao_iso": hoje.isoformat(),
-                "proxima_revisao_fmt": hoje.strftime("%d/%m/%Y"),
-                "dias_ate_proxima_revisao": 0,
-                "status_revisao": "PARA_HOJE",
-                "status_label": "Revisão Inicial",
-                "ease_factor": 2.5,
-                "intervalo_ideal_dias": 1,
-                "estagio_revisao": "Ciclo 24h (Fixação Inicial)",
-                "retencao_estimada_perc": 70.0,
-                "score_prioridade_anki": 80.0,
-                "tecnica_recomendada": {
-                    "codigo": tecnica0["codigo"],
-                    "nome": tecnica0["nome"],
-                    "icone": tecnica0["icone"],
-                    "cor": tecnica0["cor"],
-                    "orientacao_curta": tecnica0["como_aplicar"],
-                },
-                "motivo_escolha": "Tópico prioritário inicial para abertura do baralho de revisão espaçada.",
-                "tec_vinculo": None,
-            })
+    # Não sugere tópicos que nunca foram estudados na preparação.
+    # Mantém apenas tópicos com estudo registrado (ou marcados como concluídos se não houver sessões).
+    topicos_estudados_reais = [t for t in topicos_analisados if t.get("estudado_na_preparacao")]
+    base_fila_anki = topicos_estudados_reais if topicos_estudados_reais else []
 
-    # 5. Sequência Ordenada das Próximas Revisões do Anki (do maior score_prioridade_anki para o menor, priorizando tópicos com questões e erros reais)
-    fila_sequencial_anki = sorted(
-        topicos_analisados,
-        key=lambda x: (
-            0 if x["questoes_resolvidas"] > 0 else 1,
-            -x["score_prioridade_anki"],
-            x["taxa_acerto_perc"],
-            -x["dias_desde_ultimo_estudo"],
-        ),
-    )
+    # 5. Sequência Ordenada das Próximas Revisões do Anki:
+    #    1º Já ter sido estudado na preparação (sessão real)
+    #    2º Rendimento baixo / muito tempo sem estudar (baixa retenção Ebbinghaus)
+    #    3º Peso e importância na prova (peso_prova, prioridade P1/P2 e mais_cobrado)
+    def _chave_prioridade_anki(x: Dict[str, Any]):
+        deficit_rend = max(0.0, 100.0 - float(x.get("taxa_acerto_perc") or 0.0))
+        perda_mem = max(0.0, 100.0 - float(x.get("retencao_estimada_perc") or 0.0))
+        dias_longe = float(x.get("dias_desde_ultimo_estudo") or 0)
+        urgencia_rend_tempo = (deficit_rend * 0.50) + (perda_mem * 0.35) + min(15.0, dias_longe * 1.2)
+        peso_prova = float(x.get("peso_prova") or 1.0)
+        importancia = (2 if x.get("prioridade") == 1 else (1 if x.get("prioridade") == 2 else 0)) + (1 if x.get("mais_cobrado") else 0)
+        return (
+            0 if x.get("estudado_na_preparacao") else 1,
+            0 if x.get("questoes_resolvidas", 0) > 0 else 1,
+            -round(urgencia_rend_tempo, 2),
+            -peso_prova,
+            -importancia,
+            -float(x.get("score_prioridade_anki") or 0.0),
+        )
+
+    fila_sequencial_anki = sorted(base_fila_anki, key=_chave_prioridade_anki)
     for idx_f, item_f in enumerate(fila_sequencial_anki, start=1):
         item_f["ordem_fila_anki"] = idx_f
 
@@ -765,7 +736,10 @@ def mapear_topicos_para_blocos_anki_do_ciclo(db: Session, ciclo: CicloEstudos) -
         return {}
 
     diag = diagnosticar_fila_revisoes_anki(db, edital_id=ciclo.edital_id)
-    fila = diag.get("fila_sequencial_anki") or []
+    fila = [
+        item for item in (diag.get("fila_sequencial_anki") or [])
+        if item.get("estudado_na_preparacao")
+    ]
     if not fila:
         return {}
 
