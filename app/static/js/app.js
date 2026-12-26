@@ -67,6 +67,7 @@ const app = createApp({
         };
 
         const navegarPara = (aba) => {
+            estadoAplicacao.value = 'app';
             sidebarMobileAberta.value = false;
             if (aba === 'dashboard') {
                 abrirDashboard();
@@ -289,6 +290,8 @@ const app = createApp({
         const disciplinasEncerramento = ref([]);
         const insightsRaioX = ref([]);
         const resultadosEncerrados = ref([]);
+        const simuladorModoPenalidade = ref('padrao'); // 'padrao' (+1 pt/erro) | 'cebraspe' (+2 pts/erro)
+        const simulacaoAjustes = ref({}); // { [disciplina_id]: qtd_erros_corrigidos }
         const resultadosAvulsos = ref([]);
         const avulsoSelecionado = ref(null);
         const idEmEdicaoAvulso = ref(null);
@@ -905,14 +908,18 @@ const app = createApp({
             const lista = sessoes.value || [];
             if (lista.length === 0) return 0;
 
-            const editalId = cicloAtivo.value?.edital_id;
-            const editalAtual = editalId ? (editais.value || []).find(e => e.id === editalId) : null;
+            const editaisAtivos = (editais.value || []).filter(e => !e.encerrado);
+            if (editaisAtivos.length === 0) return 0;
+
+            const editalId = cicloAtivo.value?.edital_id || editaisAtivos[0].id;
+            const editalAtual = editaisAtivos.find(e => e.id === editalId) || editaisAtivos[0];
             const discIds = new Set((editalAtual?.disciplinas || []).map(d => d.id));
+            if (discIds.size === 0) return 0;
 
             const datasSet = new Set();
             lista.forEach(s => {
                 if (!s.data) return;
-                if (discIds.size > 0 && !discIds.has(s.disciplina_id)) return;
+                if (!discIds.has(s.disciplina_id)) return;
                 datasSet.add(String(s.data).slice(0, 10));
             });
             if (datasSet.size === 0) return 0;
@@ -1146,6 +1153,12 @@ const app = createApp({
         });
 
         const aproveitamentoUltimoMes = computed(() => {
+            const editaisAtivos = (editais.value || []).filter(e => !e.encerrado);
+            if (editaisAtivos.length === 0) return { perc: 0, acertos: 0, total: 0 };
+
+            const discAtivasIds = new Set();
+            editaisAtivos.forEach(e => (e.disciplinas || []).forEach(d => discAtivasIds.add(d.id)));
+
             const d = new Date();
             d.setDate(d.getDate() - 30);
             const ano = d.getFullYear();
@@ -1156,6 +1169,7 @@ const app = createApp({
             let acertos = 0;
             let total = 0;
             (sessoes.value || []).forEach(s => {
+                if (discAtivasIds.size > 0 && !discAtivasIds.has(s.disciplina_id)) return;
                 const dataSessao = typeof s.data === 'string' ? s.data.slice(0, 10) : '';
                 if (dataSessao && dataSessao >= dataCorte) {
                     acertos += Number(s.qtd_acertos) || 0;
@@ -1186,6 +1200,258 @@ const app = createApp({
             if (!resultadoAtual.value || !resultadoAtual.value.desempenho_disciplinas) return [];
             return [...resultadoAtual.value.desempenho_disciplinas].sort((a, b) => (b.revisoes || 0) - (a.revisoes || 0));
         });
+
+        const corFaixaRendimento = (perc) => {
+            const v = Number(perc) || 0;
+            if (v >= 86) {
+                return {
+                    faixa: 'Excelente (≥ 86%)',
+                    badge: 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:border-blue-800',
+                    texto: 'text-blue-600 dark:text-blue-400',
+                    barra: 'bg-blue-500'
+                };
+            }
+            if (v >= 76) {
+                return {
+                    faixa: 'Bom (76%–85%)',
+                    badge: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800',
+                    texto: 'text-emerald-600 dark:text-emerald-400',
+                    barra: 'bg-emerald-500'
+                };
+            }
+            if (v >= 65) {
+                return {
+                    faixa: 'Atenção (65%–75%)',
+                    badge: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800',
+                    texto: 'text-amber-600 dark:text-amber-400',
+                    barra: 'bg-amber-500'
+                };
+            }
+            return {
+                faixa: 'Crítico (< 65%)',
+                badge: 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-800',
+                texto: 'text-rose-600 dark:text-rose-400',
+                barra: 'bg-rose-500'
+            };
+        };
+
+        const rankingNotasProva = computed(() => {
+            if (!resultadoAtual.value || !resultadoAtual.value.desempenho_disciplinas) return [];
+            const lista = resultadoAtual.value.desempenho_disciplinas
+                .map(d => {
+                    const acertos = Number(d.acertos_prova) || 0;
+                    const erros = Number(d.erros_prova) || 0;
+                    const total = acertos + erros;
+                    const perc = total > 0 ? (acertos / total) * 100 : (Number(d.acertos_prova_perc) || 0);
+                    return {
+                        ...d,
+                        acertos_prova: acertos,
+                        erros_prova: erros,
+                        total_prova: total,
+                        perc_prova: perc,
+                        cor: corFaixaRendimento(perc)
+                    };
+                })
+                .filter(d => d.total_prova > 0 || d.perc_prova > 0);
+
+            return lista.sort((a, b) => {
+                if (Math.abs(b.perc_prova - a.perc_prova) > 0.001) return b.perc_prova - a.perc_prova;
+                if (b.acertos_prova !== a.acertos_prova) return b.acertos_prova - a.acertos_prova;
+                if (a.erros_prova !== b.erros_prova) return a.erros_prova - b.erros_prova;
+                return a.nome.localeCompare(b.nome);
+            });
+        });
+
+        const resumoRendimentoBruto = computed(() => {
+            const res = resultadoAtual.value;
+            const zero = { acertos: 0, erros: 0, total: 0, perc: 0, cor: corFaixaRendimento(0) };
+            if (!res) return { totalBruto: zero, basicas: zero, especificas: zero };
+
+            const montar = (ac, er) => {
+                const tot = ac + er;
+                const perc = tot > 0 ? (ac / tot) * 100 : 0;
+                return { acertos: ac, erros: er, total: tot, perc, cor: corFaixaRendimento(perc) };
+            };
+
+            let acBas = Number(res.acertos_basicos) || 0;
+            let erBas = Number(res.erros_basicos) || 0;
+            let acEsp = Number(res.acertos_especificos) || 0;
+            let erEsp = Number(res.erros_especificos) || 0;
+
+            if ((acBas + erBas + acEsp + erEsp) === 0 && rankingNotasProva.value.length > 0) {
+                rankingNotasProva.value.forEach(d => {
+                    if ((d.grupo_conhecimento || '').toUpperCase() === 'ESPECIFICOS') {
+                        acEsp += d.acertos_prova;
+                        erEsp += d.erros_prova;
+                    } else {
+                        acBas += d.acertos_prova;
+                        erBas += d.erros_prova;
+                    }
+                });
+            }
+
+            return {
+                totalBruto: montar(acBas + acEsp, erBas + erEsp),
+                basicas: montar(acBas, erBas),
+                especificas: montar(acEsp, erEsp)
+            };
+        });
+
+        const simuladorRaioX = computed(() => {
+            const res = resultadoAtual.value;
+            if (!res) return null;
+
+            const notaAtual = Number(res.nota_final) || 0;
+            const notaCorte = Number(res.nota_corte) || 0;
+            const minAprovado = Number(res.nota_minima_aprovados) || 0;
+            const maxAprovado = Number(res.nota_maxima_aprovados) || 0;
+            const totalPontos = Number(res.total_pontos_prova) || 0;
+            const ganhoPorErro = simuladorModoPenalidade.value === 'cebraspe' ? 2 : 1;
+
+            const comErros = [...rankingNotasProva.value]
+                .filter(d => d.erros_prova > 0)
+                .sort((a, b) => {
+                    if (b.erros_prova !== a.erros_prova) return b.erros_prova - a.erros_prova;
+                    return a.perc_prova - b.perc_prova;
+                });
+
+            const totalErrosProva = comErros.reduce((acc, d) => acc + d.erros_prova, 0);
+            const totalAcertosProva = rankingNotasProva.value.reduce((acc, d) => acc + d.acertos_prova, 0);
+
+            const gerarPlano = (metaNota) => {
+                const falta = Math.max(0, metaNota - notaAtual);
+                let restante = falta;
+                const itens = [];
+                let totalCorrigidos = 0;
+
+                for (const d of comErros) {
+                    if (restante <= 0) break;
+                    const necessarios = Math.ceil(restante / ganhoPorErro);
+                    const corrigir = Math.min(d.erros_prova, necessarios);
+                    if (corrigir > 0) {
+                        const ganho = corrigir * ganhoPorErro;
+                        const novosAcertos = d.acertos_prova + corrigir;
+                        const novosErros = d.erros_prova - corrigir;
+                        const novoPerc = d.total_prova > 0 ? (novosAcertos / d.total_prova) * 100 : d.perc_prova;
+                        itens.push({
+                            disciplina_id: d.disciplina_id,
+                            nome: d.nome,
+                            grupo_conhecimento: d.grupo_conhecimento,
+                            acertosAtuais: d.acertos_prova,
+                            errosAtuais: d.erros_prova,
+                            percAtual: d.perc_prova,
+                            corrigir,
+                            novosAcertos,
+                            novosErros,
+                            novoPerc,
+                            ganhoPontos: ganho
+                        });
+                        totalCorrigidos += corrigir;
+                        restante = Math.max(0, restante - ganho);
+                    }
+                }
+
+                const notaProjetada = notaAtual + (totalCorrigidos * ganhoPorErro);
+                return {
+                    metaNota,
+                    faltaPontos: falta,
+                    itens,
+                    totalCorrigidos,
+                    notaProjetada,
+                    atingiu: notaProjetada >= metaNota,
+                    deficitRestante: Math.max(0, metaNota - notaProjetada)
+                };
+            };
+
+            const planoMin = minAprovado > 0 ? gerarPlano(minAprovado) : null;
+            const planoMax = maxAprovado > 0 ? gerarPlano(maxAprovado) : null;
+
+            let errosSimulados = 0;
+            const disciplinasSimulador = [...rankingNotasProva.value]
+                .sort((a, b) => {
+                    if (b.erros_prova !== a.erros_prova) return b.erros_prova - a.erros_prova;
+                    return a.perc_prova - b.perc_prova;
+                })
+                .map(d => {
+                    const ajusteRaw = Number(simulacaoAjustes.value[d.disciplina_id]) || 0;
+                    const ajuste = Math.max(0, Math.min(d.erros_prova, ajusteRaw));
+                    errosSimulados += ajuste;
+                    const novosAcertos = d.acertos_prova + ajuste;
+                    const novosErros = d.erros_prova - ajuste;
+                    const novoPerc = d.total_prova > 0 ? (novosAcertos / d.total_prova) * 100 : d.perc_prova;
+                    return {
+                        ...d,
+                        ajuste,
+                        novosAcertos,
+                        novosErros,
+                        novoPerc,
+                        novaCor: corFaixaRendimento(novoPerc),
+                        ganhoPontos: ajuste * ganhoPorErro
+                    };
+                });
+
+            const pontosGanhos = errosSimulados * ganhoPorErro;
+            const notaSimulada = notaAtual + pontosGanhos;
+            const percSimulado = totalPontos > 0 ? (notaSimulada / totalPontos) * 100 : 0;
+
+            let statusSimulado = 'Abaixo do Corte';
+            let statusClasse = 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-800';
+            if (maxAprovado > 0 && notaSimulada >= maxAprovado) {
+                statusSimulado = 'Atingiu Máx. Aprovado';
+                statusClasse = 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:border-blue-800';
+            } else if (minAprovado > 0 && notaSimulada >= minAprovado) {
+                statusSimulado = 'Atingiu Mín. Aprovado';
+                statusClasse = 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800';
+            } else if (notaCorte > 0 && notaSimulada >= notaCorte) {
+                statusSimulado = 'Acima da Nota de Corte';
+                statusClasse = 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800';
+            }
+
+            return {
+                notaAtual,
+                notaCorte,
+                minAprovado,
+                maxAprovado,
+                totalPontos,
+                totalAcertosProva,
+                totalErrosProva,
+                ganhoPorErro,
+                faltaCorte: Math.max(0, notaCorte - notaAtual),
+                faltaMin: Math.max(0, minAprovado - notaAtual),
+                faltaMax: Math.max(0, maxAprovado - notaAtual),
+                planoMin,
+                planoMax,
+                disciplinasSimulador,
+                errosSimulados,
+                pontosGanhos,
+                notaSimulada,
+                percSimulado,
+                statusSimulado,
+                statusClasse
+            };
+        });
+
+        const aplicarPlanoSimulacao = (tipo) => {
+            if (!simuladorRaioX.value) return;
+            const plano = tipo === 'max' ? simuladorRaioX.value.planoMax : simuladorRaioX.value.planoMin;
+            const novo = {};
+            if (plano && plano.itens) {
+                plano.itens.forEach(item => {
+                    novo[item.disciplina_id] = item.corrigir;
+                });
+            }
+            simulacaoAjustes.value = novo;
+        };
+
+        const ajustarErroSimulacao = (disciplinaId, delta, maxErros) => {
+            const atual = Number(simulacaoAjustes.value[disciplinaId]) || 0;
+            const prox = Math.max(0, Math.min(maxErros, atual + delta));
+            simulacaoAjustes.value = { ...simulacaoAjustes.value, [disciplinaId]: prox };
+        };
+
+        const resetarSimulacao = () => {
+            simulacaoAjustes.value = {};
+        };
 
         const quadrantesRaioX = computed(() => {
             const quad = {
@@ -2548,16 +2814,18 @@ const app = createApp({
         };
 
         async function atualizarDadosCicloESessoes() {
-            const targetEditalId = cicloAtivo.value?.edital_id || (editais.value.length > 0 ? editais.value[0].id : null);
+            const editaisAtivos = (editais.value || []).filter(e => !e.encerrado);
+            const targetEditalId = cicloAtivo.value?.edital_id || (editaisAtivos.length > 0 ? editaisAtivos[0].id : null);
             const [rCiclo, rSess] = await Promise.all([
                 fetch('/api/ciclos/ativo'),
                 fetch('/api/sessoes?limite=500'),
                 targetEditalId ? carregarDashboardData(targetEditalId) : Promise.resolve(),
                 carregarRoteiroEstudo(true).catch(() => {}),
                 carregarCentralRevisoes(true).catch(() => {}),
-                (abaAtiva.value === 'historico_preparacoes' || historicoPreparacoesData.value)
+                (abaAtiva.value === 'historico_preparacoes' || abaAtiva.value === 'dashboard' || historicoPreparacoesData.value)
                     ? carregarHistoricoPreparacoes().catch(() => {})
-                    : Promise.resolve()
+                    : Promise.resolve(),
+                carregarCalendarioAnual(calendarioAnualData.value?.ano || null).catch(() => {})
             ]);
             if (rCiclo && rCiclo.ok) cicloAtivo.value = await rCiclo.json();
             if (rSess && rSess.ok) sessoes.value = await rSess.json();
@@ -2574,19 +2842,28 @@ const app = createApp({
                     fetch('/api/sessoes?limite=500')
                 ]);
 
+                if (rCiclo.ok) cicloAtivo.value = await rCiclo.json();
+                if (rSess.ok) sessoes.value = await rSess.json();
+
                 if (rEd.ok) {
                     editais.value = await rEd.json();
-                    if (editais.value.length === 0) {
+                    const editaisAtivos = editais.value.filter(e => !e.encerrado);
+                    if (editaisAtivos.length === 0) {
+                        cicloAtivo.value = null;
                         estadoAplicacao.value = 'wizard';
                         wizardPasso.value = 0;
+                        await Promise.all([
+                            carregarResultadosAvulsos(),
+                            carregarResultadosEncerrados(),
+                            carregarCalendarioAnual(),
+                            carregarHistoricoPreparacoes().catch(() => {})
+                        ]);
                         return;
                     } else {
                         estadoAplicacao.value = 'app';
                     }
                 }
 
-                if (rCiclo.ok) cicloAtivo.value = await rCiclo.json();
-                if (rSess.ok) sessoes.value = await rSess.json();
                 sincronizarTopicosEmAndamentoDoServidor();
 
                 if (abaAtiva.value === 'ciclo') {
@@ -2594,11 +2871,13 @@ const app = createApp({
                     scrollToCurrentBlock();
                 }
 
-                const targetEditalId = cicloAtivo.value?.edital_id || (editais.value.length > 0 ? editais.value[0].id : null);
+                const editaisAtivos = (editais.value || []).filter(e => !e.encerrado);
+                const targetEditalId = cicloAtivo.value?.edital_id || (editaisAtivos.length > 0 ? editaisAtivos[0].id : null);
                 await Promise.all([
                     targetEditalId ? carregarDashboardData(targetEditalId) : Promise.resolve(),
                     carregarResultadosAvulsos(),
-                    carregarResultadosEncerrados()
+                    carregarResultadosEncerrados(),
+                    carregarCalendarioAnual()
                 ]);
 
                 if (abaAtiva.value === 'ciclo') {
@@ -2621,23 +2900,187 @@ const app = createApp({
         // ==========================================
         // 9. AÇÕES DO WIZARD E EDITAIS
         // ==========================================
+        const wizardDisciplinas = ref([]);
+        const wizardNovaDisc = ref({
+            nome: '',
+            grupo_conhecimento: 'BASICOS',
+            texto_topicos: ''
+        });
+        const wizardModoSeparacao = ref('auto'); // 'auto' | 'linha' | 'ponto'
+
+        const extrairListaTopicosWizard = (texto, modo = 'auto') => {
+            const bruto = (texto || '').trim();
+            if (!bruto) return [];
+
+            const limpar = (s) => String(s || '').replace(/\s+/g, ' ').trim().replace(/[.;]+$/, '').trim();
+
+            if (modo === 'linha') {
+                return bruto.split(/\r?\n/).map(limpar).filter(Boolean);
+            }
+
+            if (modo === 'ponto') {
+                const junto = bruto.replace(/\r?\n+/g, ' ');
+                return junto.split(/(?<=\.)\s+(?=[A-ZÁÉÍÓÚÂÊÔÃÕÇ0-9])|(?<=\.);\s*|;\s*/).map(limpar).filter(Boolean);
+            }
+
+            // Modo automático:
+            // Detecta se há quebras de linha no meio de frase (começando com minúscula) ou frases coladas com ". " no meio da linha
+            const linhas = bruto.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+            const temContinuacaoMinuscula = linhas.some((l, idx) => idx > 0 && /^[a-záéíóúâêôãõç]/.test(l));
+            const temFraseComPontoMeio = linhas.some(l => /\.\s+[A-ZÁÉÍÓÚÂÊÔÃÕÇ0-9]/.test(l));
+
+            if (temContinuacaoMinuscula || (linhas.length <= 2 && temFraseComPontoMeio) || temFraseComPontoMeio) {
+                const junto = bruto.replace(/\r?\n+/g, ' ');
+                return junto.split(/(?<=\.)\s+(?=[A-ZÁÉÍÓÚÂÊÔÃÕÇ0-9])|;\s+/).map(limpar).filter(Boolean);
+            }
+
+            return linhas.map(limpar).filter(Boolean);
+        };
+
+        const previewTopicosWizard = computed(() => {
+            return extrairListaTopicosWizard(wizardNovaDisc.value.texto_topicos, wizardModoSeparacao.value);
+        });
+
+        const wizardDisciplinasBasicas = computed(() => {
+            return wizardDisciplinas.value
+                .map((d, idx) => ({ ...d, _idx: idx }))
+                .filter(d => d.grupo_conhecimento === 'BASICOS');
+        });
+
+        const wizardDisciplinasEspecificas = computed(() => {
+            return wizardDisciplinas.value
+                .map((d, idx) => ({ ...d, _idx: idx }))
+                .filter(d => d.grupo_conhecimento === 'ESPECIFICOS');
+        });
+
+        const adicionarDisciplinaWizard = (silencioso = false) => {
+            const nome = (wizardNovaDisc.value.nome || '').trim().replace(/:+$/, '').trim();
+            const topicos = extrairListaTopicosWizard(wizardNovaDisc.value.texto_topicos, wizardModoSeparacao.value);
+
+            if (!nome) {
+                if (!silencioso) mostrarAlerta('Informe o nome da disciplina antes de adicionar.', 'aviso');
+                return false;
+            }
+            if (topicos.length === 0) {
+                if (!silencioso) mostrarAlerta('Cole pelo menos um tópico para esta disciplina.', 'aviso');
+                return false;
+            }
+
+            wizardDisciplinas.value.push({
+                nome: nome.toUpperCase(),
+                grupo_conhecimento: wizardNovaDisc.value.grupo_conhecimento || 'BASICOS',
+                topicos,
+                expandida: false
+            });
+
+            wizardNovaDisc.value.nome = '';
+            wizardNovaDisc.value.texto_topicos = '';
+            if (!silencioso) {
+                mostrarAlerta(`Disciplina "${nome.toUpperCase()}" adicionada com ${topicos.length} tópico(s)!`, 'sucesso');
+            }
+            return true;
+        };
+
+        const removerDisciplinaWizard = (idx) => {
+            wizardDisciplinas.value.splice(idx, 1);
+        };
+
+        const editarDisciplinaWizard = (idx) => {
+            const d = wizardDisciplinas.value[idx];
+            if (!d) return;
+            wizardNovaDisc.value = {
+                nome: d.nome,
+                grupo_conhecimento: d.grupo_conhecimento,
+                texto_topicos: d.topicos.join('\n')
+            };
+            wizardDisciplinas.value.splice(idx, 1);
+        };
+
+        const removerTopicoWizard = (discIdx, topIdx) => {
+            const d = wizardDisciplinas.value[discIdx];
+            if (!d) return;
+            d.topicos.splice(topIdx, 1);
+            if (d.topicos.length === 0) {
+                wizardDisciplinas.value.splice(discIdx, 1);
+            }
+        };
+
         const preencherExemploWizard = () => {
-            wizardDados.value.nome = 'TSE Unificado - Analista Judiciário (TI)';
-            wizardDados.value.texto_basicos = 'LÍNGUA PORTUGUESA: 1 Compreensão e interpretação de textos de gêneros variados. 2 Ortografia oficial. 3 Domínio dos mecanismos de coesão textual.\nDIREITO ADMINISTRATIVO: 1 Noções de organização administrativa. 2 Ato administrativo. 3 Agentes públicos. 4 Lei nº 14.133/2021.';
-            wizardDados.value.texto_especificos = 'ENGENHARIA DE SOFTWARE: 1 Ciclo de vida do software. 2 Metodologias ágeis (Scrum, Kanban). 3 Arquitetura de microsserviços.\nBANCO DE DADOS: 1 Projeto de banco de dados relacional. 2 Linguagem SQL e PL/SQL. 3 SGBDs Oracle e PostgreSQL.\nSEGURANÇA DA INFORMAÇÃO: 1 OAuth 2.0, OpenID Connect e JWT. 2 OWASP Top 10.';
+            wizardDados.value.nome = wizardDados.value.nome || 'TSE Unificado - Analista Judiciário (TI)';
+            wizardDisciplinas.value = [
+                {
+                    nome: 'LÍNGUA PORTUGUESA',
+                    grupo_conhecimento: 'BASICOS',
+                    topicos: [
+                        'Compreensão e interpretação de textos de gêneros variados',
+                        'Ortografia oficial',
+                        'Domínio dos mecanismos de coesão textual'
+                    ],
+                    expandida: false
+                },
+                {
+                    nome: 'DIREITO ADMINISTRATIVO',
+                    grupo_conhecimento: 'BASICOS',
+                    topicos: [
+                        'Noções de organização administrativa',
+                        'Ato administrativo',
+                        'Agentes públicos',
+                        'Lei nº 14.133/2021'
+                    ],
+                    expandida: false
+                },
+                {
+                    nome: 'ENGENHARIA DE SOFTWARE',
+                    grupo_conhecimento: 'ESPECIFICOS',
+                    topicos: [
+                        'Ciclo de vida do software',
+                        'Metodologias ágeis (Scrum, Kanban)',
+                        'Arquitetura de microsserviços'
+                    ],
+                    expandida: false
+                },
+                {
+                    nome: 'BANCO DE DADOS',
+                    grupo_conhecimento: 'ESPECIFICOS',
+                    topicos: [
+                        'Projeto de banco de dados relacional',
+                        'Linguagem SQL e PL/SQL',
+                        'SGBDs Oracle e PostgreSQL'
+                    ],
+                    expandida: false
+                }
+            ];
+            mostrarAlerta('Exemplo modelo preenchido com 4 disciplinas!', 'sucesso');
         };
 
         const processarEditalWizard = async () => {
-            if (!wizardDados.value.texto_basicos && !wizardDados.value.texto_especificos) {
-                mostrarAlerta('Informe ao menos os conhecimentos básicos ou específicos.', 'aviso');
+            // Se o usuário digitou uma disciplina e esqueceu de clicar em "Adicionar", inclui automaticamente
+            if (wizardNovaDisc.value.nome.trim() && wizardNovaDisc.value.texto_topicos.trim()) {
+                adicionarDisciplinaWizard(true);
+            }
+
+            if (wizardDisciplinas.value.length === 0) {
+                mostrarAlerta('Adicione ao menos uma disciplina com seus tópicos.', 'aviso');
                 return;
             }
+
             processandoEdital.value = true;
             try {
+                const payload = {
+                    nome: wizardDados.value.nome,
+                    texto_basicos: '',
+                    texto_especificos: '',
+                    disciplinas: wizardDisciplinas.value.map(d => ({
+                        nome: d.nome,
+                        grupo_conhecimento: d.grupo_conhecimento,
+                        topicos: d.topicos
+                    }))
+                };
+
                 const res = await fetch('/api/editais/texto', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(wizardDados.value)
+                    body: JSON.stringify(payload)
                 });
                 if (res.ok) {
                     const data = await res.json();
@@ -2648,7 +3091,7 @@ const app = createApp({
                     }
                 } else {
                     const err = await res.json().catch(() => ({}));
-                    mostrarAlerta(err.detail || 'Falha ao processar o texto do edital.', 'erro');
+                    mostrarAlerta(err.detail || 'Falha ao processar as disciplinas do edital.', 'erro');
                 }
             } catch (e) {
                 mostrarAlerta('Erro de conexão ao processar edital.', 'erro');
@@ -3545,12 +3988,53 @@ const app = createApp({
 
                 if (response.ok) {
                     resultadoAtual.value = await response.json();
-                    mostrarAlerta(editandoCiclo.value ? 'Ciclo atualizado com sucesso!' : 'Preparação encerrada e Raio-X gerado!', 'sucesso');
+                    const eraEdicao = editandoCiclo.value;
+                    mostrarAlerta(eraEdicao ? 'Ciclo atualizado com sucesso!' : 'Preparação encerrada e arquivada no histórico!', 'sucesso');
                     editandoCiclo.value = false;
-                    abaRaizResultados.value = 'historico';
-                    abaHistorico.value = 'encerrados';
-                    await carregarResultadosEncerrados();
-                    await visualizarDashboardEncerrado(editalId);
+
+                    await Promise.all([
+                        carregarEditais(),
+                        carregarResultadosEncerrados()
+                    ]);
+
+                    if (!eraEdicao) {
+                        const editaisAtivos = (editais.value || []).filter(e => !e.encerrado);
+                        if (cicloAtivo.value && cicloAtivo.value.edital_id === editalId) {
+                            cicloAtivo.value = null;
+                        }
+                        if (editaisAtivos.length === 0) {
+                            cicloAtivo.value = null;
+                            dashboardData.value = {
+                                metricas_gerais: {
+                                    tempo_total_minutos: 0,
+                                    tempo_total_horas: 0,
+                                    total_sessoes: 0,
+                                    total_questoes: 0,
+                                    total_acertos: 0,
+                                    total_erros: 0,
+                                    percentual_acerto_geral: 0
+                                },
+                                rendimento_disciplinas: [],
+                                top_topicos_rendimento: [],
+                                rendimento_historico_diario: [],
+                                rendimento_semanal: []
+                            };
+                            matrizSemanalData.value = null;
+                            calendarioData.value = null;
+                            editalVerticalizadoData.value = null;
+                            estadoAplicacao.value = 'wizard';
+                            wizardPasso.value = 0;
+                        } else {
+                            await atualizarDadosCicloESessoes();
+                            abaRaizResultados.value = 'historico';
+                            abaHistorico.value = 'encerrados';
+                            await visualizarDashboardEncerrado(editalId);
+                        }
+                    } else {
+                        abaRaizResultados.value = 'historico';
+                        abaHistorico.value = 'encerrados';
+                        await visualizarDashboardEncerrado(editalId);
+                    }
                 } else {
                     const data = await response.json().catch(() => ({}));
                     mostrarAlerta(data.detail || 'Erro ao encerrar preparação.', 'erro');
@@ -3569,6 +4053,10 @@ const app = createApp({
                 const response = await fetch('/api/resultados/' + edital_id);
                 if (response.ok) {
                     resultadoAtual.value = await response.json();
+                    simulacaoAjustes.value = {};
+                    const totAcertos = (resultadoAtual.value.desempenho_disciplinas || []).reduce((acc, d) => acc + (Number(d.acertos_prova) || 0), 0);
+                    const penCfg = Number(dadosProva.value?.fator_penalidade_erro) || 0;
+                    simuladorModoPenalidade.value = (penCfg >= 1 || (totAcertos > 0 && Number(resultadoAtual.value.nota_final) < totAcertos)) ? 'cebraspe' : 'padrao';
                     abaRaizResultados.value = 'historico';
                     abaHistorico.value = 'encerrados';
                     nextTick(() => {
@@ -4474,9 +4962,197 @@ const app = createApp({
             }
         }
 
+        const abaDashboardModo = ref('atual'); // 'atual' | 'todas'
+        const buscaDiscDashboardGlobal = ref('');
+        const ordemDiscDashboardGlobal = ref('rendimento_desc');
+        let chartDiscTotalizadorGlobalInst = null;
+
+        const calendarioAnualData = ref(null);
+        const carregandoCalendarioAnual = ref(false);
+        const filtroPrepCalendarioAnual = ref(null);
+        const diaHoverCalendarioAnual = ref(null);
+
+        const carregarCalendarioAnual = async (ano = null) => {
+            carregandoCalendarioAnual.value = true;
+            try {
+                const qs = (ano !== null && ano !== undefined && ano !== '') ? `?ano=${encodeURIComponent(ano)}` : '';
+                const resp = await fetch(`/api/dashboard/calendario-anual${qs}`, { cache: 'no-store' });
+                if (resp.ok) {
+                    calendarioAnualData.value = await resp.json();
+                }
+            } catch (err) {
+                console.error('Erro ao carregar calendário anual:', err);
+            } finally {
+                carregandoCalendarioAnual.value = false;
+            }
+        };
+
+        const diaTemEstudoFiltrado = (dia) => {
+            if (!dia || !dia.estudou || !dia.preparacoes || dia.preparacoes.length === 0) return false;
+            if (!filtroPrepCalendarioAnual.value) return true;
+            return dia.preparacoes.some(p => p.edital_id === filtroPrepCalendarioAnual.value);
+        };
+
+        const estiloCelulaDiaAnual = (dia) => {
+            if (!dia || !dia.estudou || !dia.preparacoes || dia.preparacoes.length === 0) return {};
+            const preps = filtroPrepCalendarioAnual.value
+                ? dia.preparacoes.filter(p => p.edital_id === filtroPrepCalendarioAnual.value)
+                : dia.preparacoes;
+            if (preps.length === 0) {
+                return { opacity: '0.25' };
+            }
+            if (preps.length === 1) {
+                return {
+                    backgroundColor: preps[0].cor_hex,
+                    color: '#ffffff',
+                    borderColor: preps[0].cor_hex
+                };
+            }
+            const step = 100 / preps.length;
+            const stops = preps.map((p, i) => {
+                const ini = (i * step).toFixed(1);
+                const fim = ((i + 1) * step).toFixed(1);
+                return `${p.cor_hex} ${ini}% ${fim}%`;
+            }).join(', ');
+            return {
+                background: `linear-gradient(135deg, ${stops})`,
+                color: '#ffffff',
+                borderColor: preps[0].cor_hex
+            };
+        };
+
+        const tooltipDiaAnual = (dia) => {
+            if (!dia) return '';
+            if (!dia.estudou || !dia.preparacoes || dia.preparacoes.length === 0) {
+                return `${dia.data_br}: Sem estudo registrado`;
+            }
+            const detalhes = dia.preparacoes.map(p => {
+                const qTxt = p.questoes > 0 ? ` • ${p.questoes} q.` : '';
+                return `Preparação: ${p.nome} (${p.horas_fmt}${qTxt})`;
+            }).join(' | ');
+            return `${dia.data_br} — ${detalhes}`;
+        };
+
+        const disciplinasTotalizadorGlobal = computed(() => {
+            const base = historicoPreparacoesData.value?.disciplinas_globais || [];
+            const termo = (buscaDiscDashboardGlobal.value || '').trim().toLowerCase();
+            const filtrada = base
+                .filter(d => !termo || (d.nome || '').toLowerCase().includes(termo) || (d.preparacoes || []).some(p => p.toLowerCase().includes(termo)))
+                .map(d => ({
+                    ...d,
+                    cor: corFaixaRendimento(d.aproveitamento_perc)
+                }));
+
+            return filtrada.sort((a, b) => {
+                if (ordemDiscDashboardGlobal.value === 'rendimento_asc') {
+                    if (a.total_questoes === 0 && b.total_questoes > 0) return 1;
+                    if (b.total_questoes === 0 && a.total_questoes > 0) return -1;
+                    return a.aproveitamento_perc - b.aproveitamento_perc || b.total_questoes - a.total_questoes;
+                }
+                if (ordemDiscDashboardGlobal.value === 'questoes_desc') {
+                    return b.total_questoes - a.total_questoes || b.aproveitamento_perc - a.aproveitamento_perc;
+                }
+                if (ordemDiscDashboardGlobal.value === 'horas_desc') {
+                    return b.horas_estudadas - a.horas_estudadas || b.aproveitamento_perc - a.aproveitamento_perc;
+                }
+                // default: rendimento_desc
+                if (a.total_questoes === 0 && b.total_questoes > 0) return 1;
+                if (b.total_questoes === 0 && a.total_questoes > 0) return -1;
+                return b.aproveitamento_perc - a.aproveitamento_perc || b.total_questoes - a.total_questoes;
+            });
+        });
+
+        const totaisDisciplinasGlobal = computed(() => {
+            const lista = disciplinasTotalizadorGlobal.value;
+            let minutos = 0;
+            let sessoesTot = 0;
+            let questoes = 0;
+            let acertos = 0;
+            let erros = 0;
+            lista.forEach(d => {
+                minutos += Number(d.minutos_estudados) || 0;
+                sessoesTot += Number(d.total_sessoes) || 0;
+                questoes += Number(d.total_questoes) || 0;
+                acertos += Number(d.total_acertos) || 0;
+                erros += Number(d.total_erros) || 0;
+            });
+            const perc = questoes > 0 ? Number(((acertos / questoes) * 100).toFixed(1)) : 0;
+            return {
+                horas: Number((minutos / 60).toFixed(1)),
+                sessoes: sessoesTot,
+                questoes,
+                acertos,
+                erros,
+                perc,
+                cor: corFaixaRendimento(perc)
+            };
+        });
+
+        const renderChartDashboardGlobal = () => {
+            const ctx = document.getElementById('chartDisciplinasTotalizadorGlobal');
+            if (!ctx || !historicoPreparacoesData.value) return;
+            const lista = (historicoPreparacoesData.value.disciplinas_globais || [])
+                .filter(d => d.total_questoes > 0)
+                .sort((a, b) => b.aproveitamento_perc - a.aproveitamento_perc);
+
+            if (chartDiscTotalizadorGlobalInst) {
+                chartDiscTotalizadorGlobalInst.destroy();
+                chartDiscTotalizadorGlobalInst = null;
+            }
+
+            const corBarra = (v) => {
+                if (v >= 86) return '#3b82f6';
+                if (v >= 76) return '#10b981';
+                if (v >= 65) return '#f59e0b';
+                return '#f43f5e';
+            };
+
+            chartDiscTotalizadorGlobalInst = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: lista.map(d => d.nome.length > 22 ? d.nome.substring(0, 22) + '…' : d.nome),
+                    datasets: [{
+                        label: '% Rendimento Consolidado',
+                        data: lista.map(d => d.aproveitamento_perc),
+                        backgroundColor: lista.map(d => corBarra(d.aproveitamento_perc)),
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { beginAtZero: true, max: 100 } }
+                }
+            });
+        };
+
+        const mudarAbaDashboardModo = async (modo) => {
+            abaDashboardModo.value = modo;
+            if (modo === 'todas') {
+                if (!historicoPreparacoesData.value) {
+                    await carregarHistoricoPreparacoes();
+                }
+                nextTick(() => setTimeout(renderChartDashboardGlobal, 80));
+            } else {
+                nextTick(() => setTimeout(renderCharts, 80));
+            }
+        };
+
         const abrirDashboard = () => {
             abaAtiva.value = 'dashboard';
-            setTimeout(renderCharts, 100);
+            if (!historicoPreparacoesData.value) {
+                carregarHistoricoPreparacoes().then(() => {
+                    if (abaDashboardModo.value === 'todas') {
+                        nextTick(() => setTimeout(renderChartDashboardGlobal, 80));
+                    }
+                }).catch(() => {});
+            }
+            if (abaDashboardModo.value === 'todas') {
+                setTimeout(renderChartDashboardGlobal, 100);
+            } else {
+                setTimeout(renderCharts, 100);
+            }
         };
 
         // ==========================================
@@ -4740,8 +5416,18 @@ const app = createApp({
                 renderDonut();
                 scrollToCurrentBlock();
             } else if (newVal === 'dashboard') {
-                setTimeout(renderCharts, 100);
+                if (!historicoPreparacoesData.value) {
+                    carregarHistoricoPreparacoes().catch(() => {});
+                }
+                if (abaDashboardModo.value === 'todas') {
+                    setTimeout(renderChartDashboardGlobal, 100);
+                } else {
+                    setTimeout(renderCharts, 100);
+                }
             } else if (newVal === 'heatmap') {
+                if (!calendarioAnualData.value) {
+                    carregarCalendarioAnual().catch(() => {});
+                }
                 setTimeout(renderCalendarioAnalytics, 100);
                 setTimeout(scrollToHojeHeatmap, 300);
             }
@@ -7596,6 +8282,16 @@ const app = createApp({
             wizardDados,
             wizardEditalGerado,
             cicloForm,
+            wizardDisciplinas,
+            wizardNovaDisc,
+            wizardModoSeparacao,
+            previewTopicosWizard,
+            wizardDisciplinasBasicas,
+            wizardDisciplinasEspecificas,
+            adicionarDisciplinaWizard,
+            removerDisciplinaWizard,
+            editarDisciplinaWizard,
+            removerTopicoWizard,
             preencherExemploWizard,
             processarEditalWizard,
             salvarPesoDisciplina,
@@ -7669,6 +8365,20 @@ const app = createApp({
             getProximoTopicoTrilha,
             proximoTopicoBlocoAtual,
             abrirDashboard,
+            abaDashboardModo,
+            mudarAbaDashboardModo,
+            buscaDiscDashboardGlobal,
+            ordemDiscDashboardGlobal,
+            disciplinasTotalizadorGlobal,
+            totaisDisciplinasGlobal,
+            calendarioAnualData,
+            carregandoCalendarioAnual,
+            filtroPrepCalendarioAnual,
+            diaHoverCalendarioAnual,
+            carregarCalendarioAnual,
+            diaTemEstudoFiltrado,
+            estiloCelulaDiaAnual,
+            tooltipDiaAnual,
             carregarEditalVerticalizado,
             analisandoTrilhaIA,
             modalProgressoTrilhaAberto,
@@ -7717,6 +8427,15 @@ const app = createApp({
             totaisEncerramento,
             insightsRaioX,
             rankingRevisoes,
+            rankingNotasProva,
+            resumoRendimentoBruto,
+            simuladorModoPenalidade,
+            simulacaoAjustes,
+            simuladorRaioX,
+            aplicarPlanoSimulacao,
+            ajustarErroSimulacao,
+            resetarSimulacao,
+            corFaixaRendimento,
             quadrantesRaioX,
             resumoProvasAvulsas,
             resultadosEncerrados,

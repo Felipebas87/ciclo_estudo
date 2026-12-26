@@ -145,66 +145,115 @@ def _criar_disciplina(nome, edital_id, grupo_conhecimento, db):
 def _extrair_disciplinas_topicos(texto: str, edital_id: int, grupo_conhecimento: str, db: Session) -> Tuple[int, int]:
     qtd_disciplinas = 0
     qtd_topicos = 0
+    if not texto or not texto.strip():
+        return 0, 0
+
     linhas = [ln.strip() for ln in texto.split('\n') if ln.strip()]
-    
+    if not linhas:
+        return 0, 0
+
     regex_is_topic = re.compile(r'^(\d+(?:\.\d+)*)[\s\.\-\)]+(.*)')
-    
+    regex_inline_topics = re.compile(r'(\d+(?:\.\d+)*\s+.*?)(?=\s+\d+(?:\.\d+)*\s+|$)')
+
+    def _is_header_colon(ln: str) -> bool:
+        return (
+            ln.endswith(':')
+            and len(ln) <= 120
+            and not regex_is_topic.match(ln)
+        )
+
+    # Detecta o formato em que disciplinas são cabeçalhos isolados terminando com ":"
+    # (ex.: "ECONOMIA:\n\nMicroeconomia\nConceitos fundamentais...")
+    modo_cabecalho_dois_pontos = any(_is_header_colon(ln) for ln in linhas)
+
     current_disciplina = None
     current_topico = None
 
     for linha in linhas:
-        # Se tem dois pontos, tenta quebrar na mesma linha
-        if not regex_is_topic.match(linha) and (": " in linha or " - 1" in linha):
-            partes = re.split(r':\s+|\s+-\s+', linha, maxsplit=1)
-            nome_disc = partes[0].strip()
-            texto_topicos = partes[1].strip() if len(partes) > 1 else ""
-            
-            current_disciplina = _criar_disciplina(nome_disc, edital_id, grupo_conhecimento, db)
-            qtd_disciplinas += 1
-            
-            matches = re.compile(r'(\d+(?:\.\d+)*\s+.*?)(?=\s+\d+(?:\.\d+)*\s+|$)').findall(texto_topicos)
-            for m in matches:
-                t_titulo = m.strip().rstrip('.;')
+        # 1. Cabeçalho isolado terminando em ":" -> Nova Disciplina
+        if _is_header_colon(linha):
+            nome_disc = linha.rstrip(':').strip()
+            if nome_disc:
+                current_disciplina = _criar_disciplina(nome_disc, edital_id, grupo_conhecimento, db)
+                current_topico = None
+                qtd_disciplinas += 1
+            continue
+
+        # 2. No modo cabeçalho com ":", todas as demais linhas pertencem à disciplina atual como tópicos
+        if modo_cabecalho_dois_pontos:
+            if not current_disciplina:
+                current_disciplina = _criar_disciplina("Conhecimentos Gerais", edital_id, grupo_conhecimento, db)
+                qtd_disciplinas += 1
+            t_titulo = linha.strip().rstrip('.;')
+            if t_titulo:
                 current_topico = Topico(disciplina_id=current_disciplina.id, titulo=t_titulo, ordem=qtd_topicos)
                 db.add(current_topico)
                 qtd_topicos += 1
             continue
 
+        # 3. Formato inline: "DISCIPLINA: 1 Tópico A. 2 Tópico B." ou "Disciplina - 1 ..."
+        if not regex_is_topic.match(linha) and (": " in linha or " - 1" in linha):
+            partes = re.split(r':\s+|\s+-\s+', linha, maxsplit=1)
+            nome_disc = partes[0].strip().rstrip(':')
+            texto_topicos = partes[1].strip() if len(partes) > 1 else ""
+
+            current_disciplina = _criar_disciplina(nome_disc, edital_id, grupo_conhecimento, db)
+            current_topico = None
+            qtd_disciplinas += 1
+
+            matches = regex_inline_topics.findall(texto_topicos)
+            if matches:
+                for m in matches:
+                    t_titulo = m.strip().rstrip('.;')
+                    if t_titulo:
+                        current_topico = Topico(disciplina_id=current_disciplina.id, titulo=t_titulo, ordem=qtd_topicos)
+                        db.add(current_topico)
+                        qtd_topicos += 1
+            elif texto_topicos:
+                t_titulo = texto_topicos.strip().rstrip('.;')
+                current_topico = Topico(disciplina_id=current_disciplina.id, titulo=t_titulo, ordem=qtd_topicos)
+                db.add(current_topico)
+                qtd_topicos += 1
+            continue
+
+        # 4. Linha iniciada por numeração de tópico (ex.: "1 ...", "2.1 ...")
         match = regex_is_topic.match(linha)
         if match:
-            # É um tópico!
             if not current_disciplina:
                 current_disciplina = _criar_disciplina("Conhecimentos Gerais", edital_id, grupo_conhecimento, db)
                 qtd_disciplinas += 1
-                
+
             t_titulo = match.group(0).strip().rstrip('.;')
             current_topico = Topico(disciplina_id=current_disciplina.id, titulo=t_titulo, ordem=qtd_topicos)
             db.add(current_topico)
             qtd_topicos += 1
         else:
-            # Não começa com número. É continuação ou nova disciplina?
-            if linha.isupper() or not current_topico:
-                # Se for tudo maiúsculo, ou não tivermos nenhum tópico ainda, é disciplina.
+            # Não começa com número.
+            if linha.isupper():
                 current_disciplina = _criar_disciplina(linha, edital_id, grupo_conhecimento, db)
                 current_topico = None
                 qtd_disciplinas += 1
+            elif not current_disciplina:
+                current_disciplina = _criar_disciplina(linha, edital_id, grupo_conhecimento, db)
+                current_topico = None
+                qtd_disciplinas += 1
+            elif current_topico and (linha[0].islower() or not current_topico.titulo.endswith('.')):
+                current_topico.titulo += " " + linha.rstrip('.;')
             else:
-                # Se começa com minúscula, ou a linha anterior não terminou com ponto
-                if linha[0].islower() or not current_topico.titulo.endswith('.'):
-                    current_topico.titulo += " " + linha.rstrip('.;')
-                else:
-                    # É uma nova disciplina
-                    current_disciplina = _criar_disciplina(linha, edital_id, grupo_conhecimento, db)
-                    current_topico = None
-                    qtd_disciplinas += 1
+                t_titulo = linha.strip().rstrip('.;')
+                if t_titulo:
+                    current_topico = Topico(disciplina_id=current_disciplina.id, titulo=t_titulo, ordem=qtd_topicos)
+                    db.add(current_topico)
+                    qtd_topicos += 1
 
     return qtd_disciplinas, qtd_topicos
 
 def processar_texto_puro_edital(
     db: Session,
     nome_edital: str,
-    texto_basicos: str,
-    texto_especificos: str
+    texto_basicos: str = "",
+    texto_especificos: str = "",
+    disciplinas_estruturadas: list = None
 ) -> Tuple[Edital, int, int]:
     
     edital = Edital(
@@ -213,6 +262,29 @@ def processar_texto_puro_edital(
     )
     db.add(edital)
     db.flush()
+
+    if disciplinas_estruturadas:
+        total_disc = 0
+        total_top = 0
+        for item in disciplinas_estruturadas:
+            nome_disc = (item.get("nome") or "").strip().rstrip(':')
+            if not nome_disc:
+                continue
+            grupo = (item.get("grupo_conhecimento") or "BASICOS").upper()
+            if grupo not in ("BASICOS", "ESPECIFICOS"):
+                grupo = "BASICOS"
+            disc = _criar_disciplina(nome_disc, edital.id, grupo, db)
+            total_disc += 1
+            for idx, raw_topico in enumerate(item.get("topicos") or []):
+                titulo = " ".join(str(raw_topico).split()).strip().rstrip('.;')
+                if not titulo:
+                    continue
+                topico = Topico(disciplina_id=disc.id, titulo=titulo, ordem=idx)
+                db.add(topico)
+                total_top += 1
+        db.commit()
+        db.refresh(edital)
+        return edital, total_disc, total_top
 
     d1, t1 = _extrair_disciplinas_topicos(texto_basicos, edital.id, "BASICOS", db)
     d2, t2 = _extrair_disciplinas_topicos(texto_especificos, edital.id, "ESPECIFICOS", db)

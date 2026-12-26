@@ -4,20 +4,29 @@ from app.database import get_db
 from app.services.dashboard_service import (
     get_matriz_semanal,
     get_calendario_estudos,
-    get_edital_verticalizado
+    get_edital_verticalizado,
+    get_calendario_anual_preparacoes
 )
 from app.services.historico_preparacoes_service import get_historico_preparacoes_global
 
 from app.models.sessao import SessaoEstudo
 from app.models.disciplina import Disciplina
+from app.models.edital import Edital
 from sqlalchemy import func
 
 router = APIRouter(prefix="/api/dashboard", tags=["Dashboard"])
 
 @router.get("")
 def get_dashboard_geral(db: Session = Depends(get_db)):
-    # Estatísticas globais do usuário
-    sessoes = db.query(SessaoEstudo).all()
+    # Estatísticas da preparação ativa (apenas editais não encerrados)
+    active_edital_ids = [e.id for e in db.query(Edital).filter(Edital.encerrado == False).all()]
+    if active_edital_ids:
+        disciplinas = db.query(Disciplina).filter(Disciplina.edital_id.in_(active_edital_ids)).all()
+        active_disc_ids = [d.id for d in disciplinas]
+        sessoes = db.query(SessaoEstudo).filter(SessaoEstudo.disciplina_id.in_(active_disc_ids)).all() if active_disc_ids else []
+    else:
+        disciplinas = []
+        sessoes = []
     tempo_total_minutos = sum((s.tempo_estudado_minutos or 0) for s in sessoes)
     total_sessoes = len(sessoes)
     total_questoes = sum((s.qtd_questoes_total or 0) for s in sessoes)
@@ -42,7 +51,6 @@ def get_dashboard_geral(db: Session = Depends(get_db)):
         sessoes_por_disc[s.disciplina_id].append(s)
 
     rendimento_disciplinas = []
-    disciplinas = db.query(Disciplina).all()
     for d in disciplinas:
         if d.categoria == 'REVISAO_ANKI':
             continue
@@ -103,3 +111,8 @@ def edital_verticalizado(edital_id: int = Query(...), db: Session = Depends(get_
 @router.get("/historico-preparacoes")
 def historico_preparacoes_global(db: Session = Depends(get_db)):
     return get_historico_preparacoes_global(db)
+
+
+@router.get("/calendario-anual")
+def calendario_anual_preparacoes(ano: int = Query(None), db: Session = Depends(get_db)):
+    return get_calendario_anual_preparacoes(db, ano)

@@ -137,11 +137,17 @@ from app.services.ingestao_service import processar_texto_puro_edital
 @router.post("/texto")
 def criar_edital_texto_puro(dados: EditalTextoPuro, db: Session = Depends(get_db)):
     try:
+        disciplinas_estruturadas = (
+            [d.model_dump() for d in dados.disciplinas]
+            if dados.disciplinas
+            else None
+        )
         edital, total_disc, total_top = processar_texto_puro_edital(
             db=db,
             nome_edital=dados.nome,
-            texto_basicos=dados.texto_basicos,
-            texto_especificos=dados.texto_especificos
+            texto_basicos=dados.texto_basicos or "",
+            texto_especificos=dados.texto_especificos or "",
+            disciplinas_estruturadas=disciplinas_estruturadas
         )
         return {
             "mensagem": "Edital verticalizado importado com sucesso via texto puro!",

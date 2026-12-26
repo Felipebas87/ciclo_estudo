@@ -73,10 +73,16 @@ class EditalBase(BaseModel):
     orgao: Optional[str] = None
     cargo: Optional[str] = None
 
+class DisciplinaTextoEstruturado(BaseModel):
+    nome: str
+    grupo_conhecimento: str = "BASICOS"
+    topicos: List[str] = []
+
 class EditalTextoPuro(BaseModel):
     nome: str
-    texto_basicos: str
-    texto_especificos: str
+    texto_basicos: str = ""
+    texto_especificos: str = ""
+    disciplinas: Optional[List[DisciplinaTextoEstruturado]] = None
 
 class EditalCreate(EditalBase):
     disciplinas: Optional[List[DisciplinaCreate]] = None

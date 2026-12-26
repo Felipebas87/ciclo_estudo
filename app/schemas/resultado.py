@@ -5,11 +5,16 @@ from datetime import datetime
 class DisciplinaDesempenho(BaseModel):
     disciplina_id: int
     nome: str
+    grupo_conhecimento: str = "BASICOS"
+    peso_prova: float = 1.0
+    qtd_questoes_prova: Optional[int] = None
     percentual_acerto: float
     percentual_visto: float
     horas_dedicadas: float
     questoes_resolvidas: int
     revisoes: int = 0
+    acertos_prova: int = 0
+    erros_prova: int = 0
     acertos_prova_perc: float = 0.0
 
 class ResultadoDisciplinaBase(BaseModel):

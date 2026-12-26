@@ -4,6 +4,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session, selectinload, joinedload
 from app.database import get_db
 from app.models.ciclo import CicloEstudos, BlocoCiclo
+from app.models.edital import Edital
 from app.models.sessao import SessaoEstudo
 from app.models.disciplina import Disciplina
 from app.models.topico import Topico
@@ -106,8 +107,9 @@ def obter_ciclo_ativo(db: Session = Depends(get_db)):
     """Retorna o ciclo de estudos atualmente ativo já com o próximo tópico da Trilha IA apontado em cada bloco"""
     ciclo = (
         db.query(CicloEstudos)
+        .join(Edital, CicloEstudos.edital_id == Edital.id)
         .options(_ciclo_eager_options())
-        .filter(CicloEstudos.ativo == True)
+        .filter(CicloEstudos.ativo == True, Edital.encerrado == False)
         .first()
     )
     return _enriquecer_ciclo_com_topicos_trilha(db, ciclo)

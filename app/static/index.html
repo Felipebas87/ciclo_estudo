@@ -65,11 +65,187 @@
         </div>
 
         <!-- ========================================== -->
-        <!-- WIZARD INICIAL DE PREPARAÇÃO               -->
+        <!-- SHELL PRINCIPAL COM SIDEBAR + WIZARD/APP   -->
         <!-- ========================================== -->
-        <div v-if="estadoAplicacao === 'wizard'"
-            class="flex-1 flex items-center justify-center p-4 sm:p-6 bg-gradient-to-b from-slate-50 to-slate-100">
-            <div class="bg-white rounded-3xl border border-slate-200/90 shadow-xl max-w-4xl w-full p-8 md:p-12">
+        <div class="flex-1 flex flex-col lg:flex-row min-h-screen bg-slate-100 dark:bg-[#0B1220]">
+
+            <!-- BACKDROP MOBILE PARA A SIDEBAR -->
+            <div v-if="(estadoAplicacao === 'app' || editais.length > 0) && sidebarMobileAberta" @click="sidebarMobileAberta = false"
+                class="fixed inset-0 bg-slate-950/70 backdrop-blur-xs z-40 lg:hidden transition-opacity"></div>
+
+            <!-- ========================================== -->
+            <!-- SIDEBAR LATERAL (MENU SAAS MODERNO)        -->
+            <!-- ========================================== -->
+            <aside v-if="estadoAplicacao === 'app' || editais.length > 0"
+                :class="sidebarMobileAberta ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'"
+                class="sidebar-saas fixed lg:sticky top-0 left-0 h-screen w-64 bg-white dark:bg-[#141D2E] border-r border-slate-200/90 dark:border-[#24324A] z-50 flex flex-col justify-between transition-transform duration-300 ease-in-out shadow-2xl lg:shadow-none flex-shrink-0">
+                
+                <!-- TOP DA SIDEBAR: LOGO & STATUS -->
+                <div>
+                    <div class="sidebar-header p-5 border-b border-slate-100 dark:border-[#24324A] flex items-center justify-between">
+                        <div class="flex items-center space-x-3 cursor-pointer" @click="navegarPara('ciclo')">
+                            <img src="/static/favicon.png?v=20261015b" alt="Orbis Logo" class="w-10 h-10 rounded-xl object-contain shadow-md shadow-blue-500/20">
+                            <div>
+                                <h1 class="font-extrabold text-base text-slate-900 dark:text-[#F1F5F9] leading-tight tracking-tight flex items-center gap-1.5">
+                                    Orbis
+                                    <span class="text-xs font-black uppercase tracking-wider px-2 py-0.5 rounded-md bg-blue-500/10 text-blue-600 dark:bg-[#7DD3FC]/15 dark:text-[#7DD3FC] border border-blue-500/20 dark:border-[#7DD3FC]/30">PRO</span>
+                                </h1>
+                                <p class="logo-subtitle text-xs text-slate-400 dark:text-[#94A3B8] font-bold tracking-wider uppercase">Estudo &amp; Performance</p>
+                            </div>
+                        </div>
+                        <!-- Botão Fechar no Mobile -->
+                        <button @click="sidebarMobileAberta = false" class="btn-close-mobile lg:hidden text-slate-400 hover:text-slate-600 dark:hover:text-[#F1F5F9] p-1">
+                            <i class="fa-solid fa-xmark text-lg"></i>
+                        </button>
+                    </div>
+
+                    <!-- CORPO DA SIDEBAR: LISTA DE NAVEGAÇÃO VERTICAL -->
+                    <nav class="overflow-y-auto px-3.5 py-4 space-y-1">
+                        <p class="sidebar-section-title px-3 text-xs font-bold text-slate-400 dark:text-[#94A3B8] uppercase tracking-widest mb-2">Menu Principal</p>
+
+                        <!-- 1. Ciclo -->
+                        <button @click="navegarPara('ciclo')"
+                            :class="(estadoAplicacao === 'app' && abaAtiva === 'ciclo') ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/25 font-bold' : 'text-slate-600 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-[#F1F5F9] hover:bg-slate-100/80 dark:hover:bg-[#1B2638] font-semibold'"
+                            class="w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm transition-all duration-150">
+                            <i class="fa-solid fa-arrows-spin text-base w-5 text-center" :class="(estadoAplicacao === 'app' && abaAtiva === 'ciclo') ? 'text-white' : 'text-blue-500 dark:text-[#7DD3FC]'"></i>
+                            <span class="flex-1 text-left">Ciclo Atual</span>
+                            <span v-if="cicloAtivo && cicloAtivo.bloco_atual" class="w-2 h-2 rounded-full bg-emerald-400 dark:bg-[#6EE7B7] animate-pulse"></span>
+                        </button>
+
+                        <!-- 1.5 Roteiro de Estudo (abaixo do Ciclo Atual) -->
+                        <button @click="navegarPara('roteiro_estudo')"
+                            :class="(estadoAplicacao === 'app' && abaAtiva === 'roteiro_estudo') ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/25 font-bold' : 'text-slate-600 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-[#F1F5F9] hover:bg-slate-100/80 dark:hover:bg-[#1B2638] font-semibold'"
+                            class="w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm transition-all duration-150">
+                            <i class="fa-solid fa-route text-base w-5 text-center" :class="(estadoAplicacao === 'app' && abaAtiva === 'roteiro_estudo') ? 'text-white' : 'text-emerald-500 dark:text-[#34D399]'"></i>
+                            <span class="flex-1 text-left">Roteiro de Estudo</span>
+                        </button>
+
+                        <!-- 2. Editais -->
+                        <button @click="navegarPara('editais')"
+                            :class="(estadoAplicacao === 'app' && abaAtiva === 'editais') ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/25 font-bold' : 'text-slate-600 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-[#F1F5F9] hover:bg-slate-100/80 dark:hover:bg-[#1B2638] font-semibold'"
+                            class="w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm transition-all duration-150">
+                            <i class="fa-solid fa-sliders text-base w-5 text-center" :class="(estadoAplicacao === 'app' && abaAtiva === 'editais') ? 'text-white' : 'text-indigo-500 dark:text-[#C4B5FD]'"></i>
+                            <span class="flex-1 text-left">Editais &amp; Matérias</span>
+                            <span v-if="editais.length" class="sidebar-badge-count text-xs font-bold px-2 py-0.5 rounded-md bg-slate-200/60 dark:bg-[#1B2638] text-slate-600 dark:text-[#F1F5F9] border border-transparent dark:border-[#24324A]">{{ editais.length }}</span>
+                        </button>
+
+                        <!-- 3. Verticalizado -->
+                        <button @click="navegarPara('verticalizado')"
+                            :class="(estadoAplicacao === 'app' && abaAtiva === 'verticalizado') ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/25 font-bold' : 'text-slate-600 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-[#F1F5F9] hover:bg-slate-100/80 dark:hover:bg-[#1B2638] font-semibold'"
+                            class="w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm transition-all duration-150">
+                            <i class="fa-solid fa-list-check text-base w-5 text-center" :class="(estadoAplicacao === 'app' && abaAtiva === 'verticalizado') ? 'text-white' : 'text-emerald-500 dark:text-[#6EE7B7]'"></i>
+                            <span class="flex-1 text-left">Verticalizado</span>
+                        </button>
+
+                        <!-- 4. Diário -->
+                        <button @click="navegarPara('diario')"
+                            :class="(estadoAplicacao === 'app' && abaAtiva === 'diario') ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/25 font-bold' : 'text-slate-600 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-[#F1F5F9] hover:bg-slate-100/80 dark:hover:bg-[#1B2638] font-semibold'"
+                            class="w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm transition-all duration-150">
+                            <i class="fa-solid fa-calendar-check text-base w-5 text-center" :class="(estadoAplicacao === 'app' && abaAtiva === 'diario') ? 'text-white' : 'text-amber-500 dark:text-[#FCD34D]'"></i>
+                            <span class="flex-1 text-left">Diário de Sessões</span>
+                        </button>
+
+                        <!-- 4.5 Revisões (abaixo do Diário de Sessões) -->
+                        <button @click="navegarPara('revisoes')"
+                            :class="(estadoAplicacao === 'app' && abaAtiva === 'revisoes') ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/25 font-bold' : 'text-slate-600 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-[#F1F5F9] hover:bg-slate-100/80 dark:hover:bg-[#1B2638] font-semibold'"
+                            class="w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm transition-all duration-150">
+                            <i class="fa-solid fa-brain text-base w-5 text-center" :class="(estadoAplicacao === 'app' && abaAtiva === 'revisoes') ? 'text-white' : 'text-purple-500 dark:text-[#C4B5FD]'"></i>
+                            <span class="flex-1 text-left">Revisões</span>
+                        </button>
+
+                        <p class="sidebar-section-title px-3 text-xs font-bold text-slate-400 dark:text-[#94A3B8] uppercase tracking-widest pt-4 mb-2">Inteligência &amp; Métricas</p>
+
+                        <!-- 5. Dashboard -->
+                        <button @click="navegarPara('dashboard')"
+                            :class="(estadoAplicacao === 'app' && abaAtiva === 'dashboard') ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/25 font-bold' : 'text-slate-600 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-[#F1F5F9] hover:bg-slate-100/80 dark:hover:bg-[#1B2638] font-semibold'"
+                            class="w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm transition-all duration-150">
+                            <i class="fa-solid fa-chart-pie text-base w-5 text-center" :class="(estadoAplicacao === 'app' && abaAtiva === 'dashboard') ? 'text-white' : 'text-cyan-500 dark:text-[#7DD3FC]'"></i>
+                            <span class="flex-1 text-left">Dashboard Geral</span>
+                        </button>
+
+                        <!-- 6. Heatmap / Constância -->
+                        <button @click="navegarPara('heatmap')"
+                            :class="(estadoAplicacao === 'app' && abaAtiva === 'heatmap') ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/25 font-bold' : 'text-slate-600 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-[#F1F5F9] hover:bg-slate-100/80 dark:hover:bg-[#1B2638] font-semibold'"
+                            class="w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm transition-all duration-150">
+                            <i class="fa-solid fa-calendar-days text-base w-5 text-center" :class="(estadoAplicacao === 'app' && abaAtiva === 'heatmap') ? 'text-white' : 'text-teal-500 dark:text-[#5EEAD4]'"></i>
+                            <span class="flex-1 text-left">Constância &amp; Dias</span>
+                        </button>
+
+                        <!-- 7. Mapa da Aprovação -->
+                        <button @click="navegarPara('mapa_aprovacao')"
+                            :class="(estadoAplicacao === 'app' && abaAtiva === 'mapa_aprovacao') ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/25 font-bold' : 'text-slate-600 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-[#F1F5F9] hover:bg-slate-100/80 dark:hover:bg-[#1B2638] font-semibold'"
+                            class="w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm transition-all duration-150">
+                            <i class="fa-solid fa-map-location-dot text-base w-5 text-center" :class="(estadoAplicacao === 'app' && abaAtiva === 'mapa_aprovacao') ? 'text-white' : 'text-blue-500 dark:text-[#60A5FA]'"></i>
+                            <span class="flex-1 text-left">Mapa da Aprovação</span>
+                        </button>
+
+                        <!-- 8. Gestão Temporal (Projeto) -->
+                        <button @click="navegarPara('gestao_temporal')"
+                            :class="(estadoAplicacao === 'app' && abaAtiva === 'gestao_temporal') ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/25 font-bold' : 'text-slate-600 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-[#F1F5F9] hover:bg-slate-100/80 dark:hover:bg-[#1B2638] font-semibold'"
+                            class="w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm transition-all duration-150">
+                            <i class="fa-solid fa-diagram-project text-base w-5 text-center" :class="(estadoAplicacao === 'app' && abaAtiva === 'gestao_temporal') ? 'text-white' : 'text-emerald-500 dark:text-[#34D399]'"></i>
+                            <span class="flex-1 text-left">Gestão Temporal</span>
+                        </button>
+
+                        <!-- 9. Resultados & Raio-X -->
+                        <button @click="navegarPara('resultados')"
+                            :class="(estadoAplicacao === 'app' && abaAtiva === 'resultados') ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/25 font-bold' : 'text-slate-600 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-[#F1F5F9] hover:bg-slate-100/80 dark:hover:bg-[#1B2638] font-semibold'"
+                            class="w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm transition-all duration-150">
+                            <i class="fa-solid fa-trophy text-base w-5 text-center" :class="(estadoAplicacao === 'app' && abaAtiva === 'resultados') ? 'text-white' : 'text-indigo-400 dark:text-[#C4B5FD]'"></i>
+                            <span class="flex-1 text-left">Resultados &amp; Raio-X</span>
+                        </button>
+
+                        <!-- 10. Histórico de Preparações (Global) -->
+                        <button @click="navegarPara('historico_preparacoes')"
+                            :class="(estadoAplicacao === 'app' && abaAtiva === 'historico_preparacoes') ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/25 font-bold' : 'text-slate-600 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-[#F1F5F9] hover:bg-slate-100/80 dark:hover:bg-[#1B2638] font-semibold'"
+                            class="w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm transition-all duration-150">
+                            <i class="fa-solid fa-clock-rotate-left text-base w-5 text-center" :class="(estadoAplicacao === 'app' && abaAtiva === 'historico_preparacoes') ? 'text-white' : 'text-amber-500 dark:text-[#FCD34D]'"></i>
+                            <span class="flex-1 text-left">Histórico de Preparações</span>
+                        </button>
+                    </nav>
+                </div>
+
+                <!-- BASE DA SIDEBAR: EDITAL ATIVO + SELETOR DE TEMA -->
+                <div class="sidebar-footer p-3.5 border-t border-slate-100 dark:border-[#24324A] space-y-3">
+                    <!-- Card Resumo Edital Ativo -->
+                    <div v-if="cicloAtivo && cicloAtivo.edital_nome"
+                        class="sidebar-edital-card p-3 rounded-2xl bg-slate-50 dark:bg-[#1B2638] border border-slate-200/80 dark:border-[#24324A] space-y-1.5">
+                        <div class="flex items-center justify-between text-xs text-slate-400 dark:text-[#94A3B8] font-bold uppercase">
+                            <span>Edital Ativo</span>
+                            <span class="text-emerald-500 dark:text-[#6EE7B7] font-extrabold">{{ percentualGlobalEdital }}%</span>
+                        </div>
+                        <p class="font-extrabold text-sm text-slate-800 dark:text-[#F1F5F9] truncate">{{ cicloAtivo.edital_nome }}</p>
+                        <!-- Barra de progresso com trilho #1E293B e percentual fora da barra -->
+                        <div class="edital-progress-track w-full h-1.5 rounded-full bg-slate-200 dark:bg-[#1E293B] overflow-hidden">
+                            <div class="h-full rounded-full bg-emerald-500 dark:bg-[#6EE7B7] transition-all duration-300"
+                                 :style="{ width: percentualGlobalEdital + '%' }"></div>
+                        </div>
+                    </div>
+
+                    <!-- Botão Toggle Dark / Light -->
+                    <button @click="alternarTema()"
+                        class="btn-theme-toggle w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-[#1B2638] text-slate-700 dark:text-[#F1F5F9] hover:bg-slate-200 dark:hover:bg-[#202E44] border border-transparent dark:border-[#24324A] transition-all">
+                        <span class="flex items-center gap-2">
+                            <i :class="tema === 'dark' ? 'fa-solid fa-moon text-indigo-400 dark:text-[#7DD3FC]' : 'fa-solid fa-sun text-amber-500'"></i>
+                            <span>{{ tema === 'dark' ? 'Modo Escuro' : 'Modo Claro' }}</span>
+                        </span>
+                        <span class="theme-toggle-pill text-xs uppercase tracking-wider text-slate-400 dark:text-[#94A3B8] px-2 py-0.5 rounded bg-slate-200/60 dark:bg-[#141D2E] border border-transparent dark:border-[#24324A] font-extrabold">Alternar</span>
+                    </button>
+                </div>
+            </aside>
+
+            <!-- ========================================== -->
+            <!-- WIZARD INICIAL DE PREPARAÇÃO               -->
+            <!-- ========================================== -->
+            <div v-if="estadoAplicacao === 'wizard'"
+                class="flex-1 flex flex-col items-center justify-center p-4 sm:p-6 bg-gradient-to-b from-slate-50 to-slate-100 dark:from-[#0B1220] dark:to-[#111827] min-h-screen">
+                <div v-if="editais.length > 0" class="w-full max-w-4xl flex items-center justify-between mb-3 lg:hidden">
+                    <button @click="sidebarMobileAberta = true"
+                        class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white dark:bg-[#141D2E] border border-slate-200 dark:border-[#24324A] text-slate-700 dark:text-[#F1F5F9] text-xs font-bold shadow-xs">
+                        <i class="fa-solid fa-bars"></i> Menu &amp; Históricos
+                    </button>
+                </div>
+                <div class="bg-white rounded-3xl border border-slate-200/90 shadow-xl max-w-4xl w-full p-8 md:p-12">
 
                 <!-- PASSO 0: BOAS-VINDAS -->
                 <div v-if="wizardPasso === 0" class="text-center py-4">
@@ -90,7 +266,7 @@
                         <i class="fa-solid fa-plus-circle mr-2.5"></i> Configurar Nova Preparação
                     </button>
 
-                    <div v-if="editais.length > 0" class="mt-10 pt-8 border-t border-slate-100">
+                    <div v-if="editais.some(e => !e.encerrado)" class="mt-10 pt-8 border-t border-slate-100">
                         <p class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-4">Ou retome seu
                             planejamento ativo</p>
                         <button @click="iniciarApp()"
@@ -129,43 +305,162 @@
                     </div>
                 </div>
 
-                <!-- PASSO 2: INGESTÃO DE EDITAL -->
+                <!-- PASSO 2: INGESTÃO POR DISCIPLINA E TÓPICOS -->
                 <div v-if="wizardPasso === 2">
                     <div class="mb-6">
                         <span
                             class="text-xs font-bold text-blue-600 uppercase tracking-wider bg-blue-50 px-3 py-1 rounded-full border border-blue-100">Passo
                             2 de 4</span>
-                        <h3 class="text-2xl font-extrabold text-slate-900 mt-3">Ingestão Inteligente do Edital</h3>
-                        <p class="text-slate-500 text-sm mt-1">Cole o conteúdo programático bruto separado por bloco. O
-                            parser estruturará os tópicos automaticamente.</p>
+                        <h3 class="text-2xl font-extrabold text-slate-900 mt-3">Cadastro de Disciplinas e Tópicos</h3>
+                        <p class="text-slate-500 text-sm mt-1">Informe o nome da disciplina e cole <strong>apenas os tópicos</strong>. O sistema gera a lista exata de tópicos sem confundir matérias com assuntos.</p>
                     </div>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-                        <div>
-                            <label class="block text-xs font-bold text-blue-700 uppercase tracking-wider mb-2"><i
-                                    class="fa-solid fa-layer-group mr-1.5"></i> Conhecimentos Básicos</label>
-                            <textarea v-model="wizardDados.texto_basicos" rows="9"
-                                placeholder="Ex: LÍNGUA PORTUGUESA: 1 Compreensão de texto. 2 Ortografia..."
-                                class="w-full text-xs font-mono border border-slate-300 rounded-xl p-3.5 focus:ring-2 focus:ring-blue-500 outline-none resize-none bg-slate-50/50"></textarea>
+
+                    <!-- FORMULÁRIO PARA ADICIONAR DISCIPLINA -->
+                    <div class="bg-slate-50/90 border border-slate-200 rounded-2xl p-5 mb-6 space-y-4">
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Bloco / Grupo</label>
+                                <div class="grid grid-cols-2 gap-1.5 p-1 bg-white border border-slate-200 rounded-xl">
+                                    <button type="button" @click="wizardNovaDisc.grupo_conhecimento = 'BASICOS'"
+                                        :class="wizardNovaDisc.grupo_conhecimento === 'BASICOS' ? 'bg-blue-600 text-white shadow-xs font-bold' : 'text-slate-600 hover:bg-slate-100 font-semibold'"
+                                        class="py-2 rounded-lg text-xs transition-all cursor-pointer">
+                                        Básicos
+                                    </button>
+                                    <button type="button" @click="wizardNovaDisc.grupo_conhecimento = 'ESPECIFICOS'"
+                                        :class="wizardNovaDisc.grupo_conhecimento === 'ESPECIFICOS' ? 'bg-emerald-600 text-white shadow-xs font-bold' : 'text-slate-600 hover:bg-slate-100 font-semibold'"
+                                        class="py-2 rounded-lg text-xs transition-all cursor-pointer">
+                                        Específicos
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="md:col-span-2">
+                                <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Nome da Disciplina <span class="text-rose-500">*</span></label>
+                                <input v-model="wizardNovaDisc.nome" type="text"
+                                    placeholder="Ex: ECONOMIA, REFORMA TRIBUTÁRIA, CONTABILIDADE GERAL..."
+                                    class="w-full text-sm font-bold border border-slate-300 rounded-xl px-4 py-2.5 bg-white focus:ring-2 focus:ring-blue-500 outline-none">
+                            </div>
                         </div>
+
                         <div>
-                            <label class="block text-xs font-bold text-emerald-700 uppercase tracking-wider mb-2"><i
-                                    class="fa-solid fa-crosshairs mr-1.5"></i> Conhecimentos Específicos</label>
-                            <textarea v-model="wizardDados.texto_especificos" rows="9"
-                                placeholder="Ex: ENGENHARIA DE SOFTWARE: 1 Arquitetura..."
-                                class="w-full text-xs font-mono border border-slate-300 rounded-xl p-3.5 focus:ring-2 focus:ring-emerald-500 outline-none resize-none bg-slate-50/50"></textarea>
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                                <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider">
+                                    Apenas os Tópicos da Disciplina <span class="text-rose-500">*</span>
+                                </label>
+                                <div class="flex items-center gap-1.5 text-[11px] font-bold">
+                                    <span class="text-slate-400">Separar:</span>
+                                    <button type="button" @click="wizardModoSeparacao = 'auto'"
+                                        :class="wizardModoSeparacao === 'auto' ? 'bg-slate-800 text-white' : 'bg-white text-slate-600 border border-slate-200'"
+                                        class="px-2 py-0.5 rounded-md cursor-pointer">Automático</button>
+                                    <button type="button" @click="wizardModoSeparacao = 'linha'"
+                                        :class="wizardModoSeparacao === 'linha' ? 'bg-slate-800 text-white' : 'bg-white text-slate-600 border border-slate-200'"
+                                        class="px-2 py-0.5 rounded-md cursor-pointer">Por linha</button>
+                                    <button type="button" @click="wizardModoSeparacao = 'ponto'"
+                                        :class="wizardModoSeparacao === 'ponto' ? 'bg-slate-800 text-white' : 'bg-white text-slate-600 border border-slate-200'"
+                                        class="px-2 py-0.5 rounded-md cursor-pointer">Por ponto (.)</button>
+                                </div>
+                            </div>
+                            <textarea v-model="wizardNovaDisc.texto_topicos" rows="6"
+                                placeholder="Cole aqui somente os tópicos (um por linha ou texto corrido separado por ponto final)..."
+                                class="w-full text-xs font-mono border border-slate-300 rounded-xl p-3.5 bg-white focus:ring-2 focus:ring-blue-500 outline-none resize-y"></textarea>
+                            <div class="flex flex-wrap items-center justify-between gap-2 mt-2.5">
+                                <span class="text-xs font-bold" :class="previewTopicosWizard.length > 0 ? 'text-emerald-700' : 'text-slate-400'">
+                                    <i class="fa-solid fa-list-ol mr-1"></i>
+                                    {{ previewTopicosWizard.length }} tópico(s) detectado(s) para esta disciplina
+                                </span>
+                                <button type="button" @click="adicionarDisciplinaWizard()"
+                                    class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-4 py-2 rounded-xl text-xs shadow-sm flex items-center gap-1.5 cursor-pointer">
+                                    <i class="fa-solid fa-plus"></i> Adicionar Disciplina
+                                </button>
+                            </div>
                         </div>
                     </div>
+
+                    <!-- LISTA DAS DISCIPLINAS ADICIONADAS -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                        <!-- BÁSICOS -->
+                        <div class="border border-blue-200/80 bg-blue-50/30 rounded-2xl p-4">
+                            <h4 class="text-xs font-extrabold text-blue-800 uppercase tracking-wider mb-3 flex items-center justify-between">
+                                <span><i class="fa-solid fa-layer-group mr-1.5"></i> Conhecimentos Básicos</span>
+                                <span class="bg-blue-100 text-blue-700 px-2 py-0.5 rounded-md">{{ wizardDisciplinasBasicas.length }}</span>
+                            </h4>
+                            <div v-if="wizardDisciplinasBasicas.length === 0" class="text-xs text-slate-400 italic py-4 text-center">
+                                Nenhuma disciplina básica adicionada ainda.
+                            </div>
+                            <div v-else class="space-y-2 max-h-64 overflow-y-auto pr-1">
+                                <div v-for="d in wizardDisciplinasBasicas" :key="'wb-' + d._idx"
+                                    class="bg-white border border-blue-100 rounded-xl p-3 shadow-2xs">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <button type="button" @click="wizardDisciplinas[d._idx].expandida = !wizardDisciplinas[d._idx].expandida"
+                                            class="flex-1 text-left flex items-center gap-2 min-w-0 cursor-pointer">
+                                            <i :class="d.expandida ? 'fa-chevron-down' : 'fa-chevron-right'" class="fa-solid text-[10px] text-blue-500"></i>
+                                            <span class="font-extrabold text-xs text-slate-800 truncate">{{ d.nome }}</span>
+                                            <span class="text-[10px] font-bold bg-blue-50 text-blue-700 px-2 py-0.5 rounded-md shrink-0">{{ d.topicos.length }} tóp.</span>
+                                        </button>
+                                        <div class="flex items-center gap-1 shrink-0">
+                                            <button type="button" @click="editarDisciplinaWizard(d._idx)" title="Editar"
+                                                class="p-1.5 text-slate-400 hover:text-blue-600 cursor-pointer"><i class="fa-solid fa-pen text-xs"></i></button>
+                                            <button type="button" @click="removerDisciplinaWizard(d._idx)" title="Remover"
+                                                class="p-1.5 text-slate-400 hover:text-rose-600 cursor-pointer"><i class="fa-solid fa-trash text-xs"></i></button>
+                                        </div>
+                                    </div>
+                                    <ul v-if="d.expandida" class="mt-2 pt-2 border-t border-slate-100 space-y-1 max-h-40 overflow-y-auto text-[11px] text-slate-600">
+                                        <li v-for="(top, tIdx) in d.topicos" :key="tIdx" class="flex items-start justify-between gap-2">
+                                            <span><strong class="text-slate-400">{{ tIdx + 1 }}.</strong> {{ top }}</span>
+                                            <button type="button" @click="removerTopicoWizard(d._idx, tIdx)" class="text-rose-400 hover:text-rose-600 shrink-0 cursor-pointer">&times;</button>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- ESPECÍFICOS -->
+                        <div class="border border-emerald-200/80 bg-emerald-50/30 rounded-2xl p-4">
+                            <h4 class="text-xs font-extrabold text-emerald-800 uppercase tracking-wider mb-3 flex items-center justify-between">
+                                <span><i class="fa-solid fa-crosshairs mr-1.5"></i> Conhecimentos Específicos</span>
+                                <span class="bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-md">{{ wizardDisciplinasEspecificas.length }}</span>
+                            </h4>
+                            <div v-if="wizardDisciplinasEspecificas.length === 0" class="text-xs text-slate-400 italic py-4 text-center">
+                                Nenhuma disciplina específica adicionada ainda.
+                            </div>
+                            <div v-else class="space-y-2 max-h-64 overflow-y-auto pr-1">
+                                <div v-for="d in wizardDisciplinasEspecificas" :key="'we-' + d._idx"
+                                    class="bg-white border border-emerald-100 rounded-xl p-3 shadow-2xs">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <button type="button" @click="wizardDisciplinas[d._idx].expandida = !wizardDisciplinas[d._idx].expandida"
+                                            class="flex-1 text-left flex items-center gap-2 min-w-0 cursor-pointer">
+                                            <i :class="d.expandida ? 'fa-chevron-down' : 'fa-chevron-right'" class="fa-solid text-[10px] text-emerald-500"></i>
+                                            <span class="font-extrabold text-xs text-slate-800 truncate">{{ d.nome }}</span>
+                                            <span class="text-[10px] font-bold bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-md shrink-0">{{ d.topicos.length }} tóp.</span>
+                                        </button>
+                                        <div class="flex items-center gap-1 shrink-0">
+                                            <button type="button" @click="editarDisciplinaWizard(d._idx)" title="Editar"
+                                                class="p-1.5 text-slate-400 hover:text-emerald-600 cursor-pointer"><i class="fa-solid fa-pen text-xs"></i></button>
+                                            <button type="button" @click="removerDisciplinaWizard(d._idx)" title="Remover"
+                                                class="p-1.5 text-slate-400 hover:text-rose-600 cursor-pointer"><i class="fa-solid fa-trash text-xs"></i></button>
+                                        </div>
+                                    </div>
+                                    <ul v-if="d.expandida" class="mt-2 pt-2 border-t border-slate-100 space-y-1 max-h-40 overflow-y-auto text-[11px] text-slate-600">
+                                        <li v-for="(top, tIdx) in d.topicos" :key="tIdx" class="flex items-start justify-between gap-2">
+                                            <span><strong class="text-slate-400">{{ tIdx + 1 }}.</strong> {{ top }}</span>
+                                            <button type="button" @click="removerTopicoWizard(d._idx, tIdx)" class="text-rose-400 hover:text-rose-600 shrink-0 cursor-pointer">&times;</button>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
                     <div class="flex flex-wrap justify-between items-center gap-3 pt-4 border-t border-slate-100">
                         <button @click="preencherExemploWizard()"
-                            class="text-xs font-bold text-blue-600 hover:text-blue-800 bg-blue-50 px-3.5 py-2 rounded-lg border border-blue-100 transition-colors">
+                            class="text-xs font-bold text-blue-600 hover:text-blue-800 bg-blue-50 px-3.5 py-2 rounded-lg border border-blue-100 transition-colors cursor-pointer">
                             <i class="fa-solid fa-wand-magic-sparkles mr-1.5"></i> Preencher Exemplo Modelo
                         </button>
                         <div class="flex space-x-3">
                             <button @click="wizardPasso = 1"
-                                class="text-slate-600 bg-slate-100 hover:bg-slate-200 font-bold px-5 py-3 rounded-xl transition-all text-sm">Voltar</button>
+                                class="text-slate-600 bg-slate-100 hover:bg-slate-200 font-bold px-5 py-3 rounded-xl transition-all text-sm cursor-pointer">Voltar</button>
                             <button @click="processarEditalWizard()"
-                                :disabled="(!wizardDados.texto_basicos && !wizardDados.texto_especificos) || processandoEdital"
-                                class="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-bold px-6 py-3 rounded-xl transition-all flex items-center text-sm shadow-md">
+                                :disabled="(wizardDisciplinas.length === 0 && !(wizardNovaDisc.nome && wizardNovaDisc.texto_topicos)) || processandoEdital"
+                                class="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-bold px-6 py-3 rounded-xl transition-all flex items-center text-sm shadow-md cursor-pointer">
                                 <i v-if="processandoEdital" class="fa-solid fa-spinner fa-spin mr-2"></i>
                                 <span v-else>Processar Edital <i class="fa-solid fa-arrow-right ml-2"></i></span>
                             </button>
@@ -349,183 +644,13 @@
                         </button>
                     </div>
                 </div>
-
             </div>
         </div>
-
-        <!-- ========================================== -->
-        <!-- APLICAÇÃO PRINCIPAL (APP) COM SIDEBAR SAAS -->
-        <!-- ========================================== -->
-        <div v-if="estadoAplicacao === 'app'" class="flex-1 flex flex-col lg:flex-row min-h-screen bg-slate-100 dark:bg-[#0B1220]">
-
-            <!-- BACKDROP MOBILE PARA A SIDEBAR -->
-            <div v-if="sidebarMobileAberta" @click="sidebarMobileAberta = false"
-                class="fixed inset-0 bg-slate-950/70 backdrop-blur-xs z-40 lg:hidden transition-opacity"></div>
-
-            <!-- ========================================== -->
-            <!-- SIDEBAR LATERAL (MENU SAAS MODERNO)        -->
-            <!-- ========================================== -->
-            <aside :class="sidebarMobileAberta ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'"
-                class="sidebar-saas fixed lg:sticky top-0 left-0 h-screen w-64 bg-white dark:bg-[#141D2E] border-r border-slate-200/90 dark:border-[#24324A] z-50 flex flex-col justify-between transition-transform duration-300 ease-in-out shadow-2xl lg:shadow-none flex-shrink-0">
-                
-                <!-- TOP DA SIDEBAR: LOGO & STATUS -->
-                <div>
-                    <div class="sidebar-header p-5 border-b border-slate-100 dark:border-[#24324A] flex items-center justify-between">
-                        <div class="flex items-center space-x-3 cursor-pointer" @click="navegarPara('ciclo')">
-                            <img src="/static/favicon.png?v=20261015b" alt="Orbis Logo" class="w-10 h-10 rounded-xl object-contain shadow-md shadow-blue-500/20">
-                            <div>
-                                <h1 class="font-extrabold text-base text-slate-900 dark:text-[#F1F5F9] leading-tight tracking-tight flex items-center gap-1.5">
-                                    Orbis
-                                    <span class="text-xs font-black uppercase tracking-wider px-2 py-0.5 rounded-md bg-blue-500/10 text-blue-600 dark:bg-[#7DD3FC]/15 dark:text-[#7DD3FC] border border-blue-500/20 dark:border-[#7DD3FC]/30">PRO</span>
-                                </h1>
-                                <p class="logo-subtitle text-xs text-slate-400 dark:text-[#94A3B8] font-bold tracking-wider uppercase">Estudo &amp; Performance</p>
-                            </div>
-                        </div>
-                        <!-- Botão Fechar no Mobile -->
-                        <button @click="sidebarMobileAberta = false" class="btn-close-mobile lg:hidden text-slate-400 hover:text-slate-600 dark:hover:text-[#F1F5F9] p-1">
-                            <i class="fa-solid fa-xmark text-lg"></i>
-                        </button>
-                    </div>
-
-                    <!-- CORPO DA SIDEBAR: LISTA DE NAVEGAÇÃO VERTICAL -->
-                    <nav class="overflow-y-auto px-3.5 py-4 space-y-1">
-                        <p class="sidebar-section-title px-3 text-xs font-bold text-slate-400 dark:text-[#94A3B8] uppercase tracking-widest mb-2">Menu Principal</p>
-
-                        <!-- 1. Ciclo -->
-                        <button @click="navegarPara('ciclo')"
-                            :class="abaAtiva === 'ciclo' ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/25 font-bold' : 'text-slate-600 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-[#F1F5F9] hover:bg-slate-100/80 dark:hover:bg-[#1B2638] font-semibold'"
-                            class="w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm transition-all duration-150">
-                            <i class="fa-solid fa-arrows-spin text-base w-5 text-center" :class="abaAtiva === 'ciclo' ? 'text-white' : 'text-blue-500 dark:text-[#7DD3FC]'"></i>
-                            <span class="flex-1 text-left">Ciclo Atual</span>
-                            <span v-if="cicloAtivo && cicloAtivo.bloco_atual" class="w-2 h-2 rounded-full bg-emerald-400 dark:bg-[#6EE7B7] animate-pulse"></span>
-                        </button>
-
-                        <!-- 1.5 Roteiro de Estudo (abaixo do Ciclo Atual) -->
-                        <button @click="navegarPara('roteiro_estudo')"
-                            :class="abaAtiva === 'roteiro_estudo' ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/25 font-bold' : 'text-slate-600 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-[#F1F5F9] hover:bg-slate-100/80 dark:hover:bg-[#1B2638] font-semibold'"
-                            class="w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm transition-all duration-150">
-                            <i class="fa-solid fa-route text-base w-5 text-center" :class="abaAtiva === 'roteiro_estudo' ? 'text-white' : 'text-emerald-500 dark:text-[#34D399]'"></i>
-                            <span class="flex-1 text-left">Roteiro de Estudo</span>
-                        </button>
-
-                        <!-- 2. Editais -->
-                        <button @click="navegarPara('editais')"
-                            :class="abaAtiva === 'editais' ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/25 font-bold' : 'text-slate-600 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-[#F1F5F9] hover:bg-slate-100/80 dark:hover:bg-[#1B2638] font-semibold'"
-                            class="w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm transition-all duration-150">
-                            <i class="fa-solid fa-sliders text-base w-5 text-center" :class="abaAtiva === 'editais' ? 'text-white' : 'text-indigo-500 dark:text-[#C4B5FD]'"></i>
-                            <span class="flex-1 text-left">Editais &amp; Matérias</span>
-                            <span v-if="editais.length" class="sidebar-badge-count text-xs font-bold px-2 py-0.5 rounded-md bg-slate-200/60 dark:bg-[#1B2638] text-slate-600 dark:text-[#F1F5F9] border border-transparent dark:border-[#24324A]">{{ editais.length }}</span>
-                        </button>
-
-                        <!-- 3. Verticalizado -->
-                        <button @click="navegarPara('verticalizado')"
-                            :class="abaAtiva === 'verticalizado' ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/25 font-bold' : 'text-slate-600 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-[#F1F5F9] hover:bg-slate-100/80 dark:hover:bg-[#1B2638] font-semibold'"
-                            class="w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm transition-all duration-150">
-                            <i class="fa-solid fa-list-check text-base w-5 text-center" :class="abaAtiva === 'verticalizado' ? 'text-white' : 'text-emerald-500 dark:text-[#6EE7B7]'"></i>
-                            <span class="flex-1 text-left">Verticalizado</span>
-                        </button>
-
-                        <!-- 4. Diário -->
-                        <button @click="navegarPara('diario')"
-                            :class="abaAtiva === 'diario' ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/25 font-bold' : 'text-slate-600 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-[#F1F5F9] hover:bg-slate-100/80 dark:hover:bg-[#1B2638] font-semibold'"
-                            class="w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm transition-all duration-150">
-                            <i class="fa-solid fa-calendar-check text-base w-5 text-center" :class="abaAtiva === 'diario' ? 'text-white' : 'text-amber-500 dark:text-[#FCD34D]'"></i>
-                            <span class="flex-1 text-left">Diário de Sessões</span>
-                        </button>
-
-                        <!-- 4.5 Revisões (abaixo do Diário de Sessões) -->
-                        <button @click="navegarPara('revisoes')"
-                            :class="abaAtiva === 'revisoes' ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/25 font-bold' : 'text-slate-600 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-[#F1F5F9] hover:bg-slate-100/80 dark:hover:bg-[#1B2638] font-semibold'"
-                            class="w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm transition-all duration-150">
-                            <i class="fa-solid fa-brain text-base w-5 text-center" :class="abaAtiva === 'revisoes' ? 'text-white' : 'text-purple-500 dark:text-[#C4B5FD]'"></i>
-                            <span class="flex-1 text-left">Revisões</span>
-                        </button>
-
-                        <p class="sidebar-section-title px-3 text-xs font-bold text-slate-400 dark:text-[#94A3B8] uppercase tracking-widest pt-4 mb-2">Inteligência &amp; Métricas</p>
-
-                        <!-- 5. Dashboard -->
-                        <button @click="navegarPara('dashboard')"
-                            :class="abaAtiva === 'dashboard' ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/25 font-bold' : 'text-slate-600 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-[#F1F5F9] hover:bg-slate-100/80 dark:hover:bg-[#1B2638] font-semibold'"
-                            class="w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm transition-all duration-150">
-                            <i class="fa-solid fa-chart-pie text-base w-5 text-center" :class="abaAtiva === 'dashboard' ? 'text-white' : 'text-cyan-500 dark:text-[#7DD3FC]'"></i>
-                            <span class="flex-1 text-left">Dashboard Geral</span>
-                        </button>
-
-                        <!-- 6. Heatmap / Constância -->
-                        <button @click="navegarPara('heatmap')"
-                            :class="abaAtiva === 'heatmap' ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/25 font-bold' : 'text-slate-600 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-[#F1F5F9] hover:bg-slate-100/80 dark:hover:bg-[#1B2638] font-semibold'"
-                            class="w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm transition-all duration-150">
-                            <i class="fa-solid fa-calendar-days text-base w-5 text-center" :class="abaAtiva === 'heatmap' ? 'text-white' : 'text-teal-500 dark:text-[#5EEAD4]'"></i>
-                            <span class="flex-1 text-left">Constância &amp; Dias</span>
-                        </button>
-
-                        <!-- 7. Mapa da Aprovação -->
-                        <button @click="navegarPara('mapa_aprovacao')"
-                            :class="abaAtiva === 'mapa_aprovacao' ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/25 font-bold' : 'text-slate-600 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-[#F1F5F9] hover:bg-slate-100/80 dark:hover:bg-[#1B2638] font-semibold'"
-                            class="w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm transition-all duration-150">
-                            <i class="fa-solid fa-map-location-dot text-base w-5 text-center" :class="abaAtiva === 'mapa_aprovacao' ? 'text-white' : 'text-blue-500 dark:text-[#60A5FA]'"></i>
-                            <span class="flex-1 text-left">Mapa da Aprovação</span>
-                        </button>
-
-                        <!-- 8. Gestão Temporal (Projeto) -->
-                        <button @click="navegarPara('gestao_temporal')"
-                            :class="abaAtiva === 'gestao_temporal' ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/25 font-bold' : 'text-slate-600 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-[#F1F5F9] hover:bg-slate-100/80 dark:hover:bg-[#1B2638] font-semibold'"
-                            class="w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm transition-all duration-150">
-                            <i class="fa-solid fa-diagram-project text-base w-5 text-center" :class="abaAtiva === 'gestao_temporal' ? 'text-white' : 'text-emerald-500 dark:text-[#34D399]'"></i>
-                            <span class="flex-1 text-left">Gestão Temporal</span>
-                        </button>
-
-                        <!-- 9. Resultados & Raio-X -->
-                        <button @click="navegarPara('resultados')"
-                            :class="abaAtiva === 'resultados' ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/25 font-bold' : 'text-slate-600 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-[#F1F5F9] hover:bg-slate-100/80 dark:hover:bg-[#1B2638] font-semibold'"
-                            class="w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm transition-all duration-150">
-                            <i class="fa-solid fa-trophy text-base w-5 text-center" :class="abaAtiva === 'resultados' ? 'text-white' : 'text-indigo-400 dark:text-[#C4B5FD]'"></i>
-                            <span class="flex-1 text-left">Resultados &amp; Raio-X</span>
-                        </button>
-
-                        <!-- 10. Histórico de Preparações (Global) -->
-                        <button @click="navegarPara('historico_preparacoes')"
-                            :class="abaAtiva === 'historico_preparacoes' ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/25 font-bold' : 'text-slate-600 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-[#F1F5F9] hover:bg-slate-100/80 dark:hover:bg-[#1B2638] font-semibold'"
-                            class="w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm transition-all duration-150">
-                            <i class="fa-solid fa-clock-rotate-left text-base w-5 text-center" :class="abaAtiva === 'historico_preparacoes' ? 'text-white' : 'text-amber-500 dark:text-[#FCD34D]'"></i>
-                            <span class="flex-1 text-left">Histórico de Preparações</span>
-                        </button>
-                    </nav>
-                </div>
-
-                <!-- BASE DA SIDEBAR: EDITAL ATIVO + SELETOR DE TEMA -->
-                <div class="sidebar-footer p-3.5 border-t border-slate-100 dark:border-[#24324A] space-y-3">
-                    <!-- Card Resumo Edital Ativo -->
-                    <div v-if="cicloAtivo && cicloAtivo.edital_nome"
-                        class="sidebar-edital-card p-3 rounded-2xl bg-slate-50 dark:bg-[#1B2638] border border-slate-200/80 dark:border-[#24324A] space-y-1.5">
-                        <div class="flex items-center justify-between text-xs text-slate-400 dark:text-[#94A3B8] font-bold uppercase">
-                            <span>Edital Ativo</span>
-                            <span class="text-emerald-500 dark:text-[#6EE7B7] font-extrabold">{{ percentualGlobalEdital }}%</span>
-                        </div>
-                        <p class="font-extrabold text-sm text-slate-800 dark:text-[#F1F5F9] truncate">{{ cicloAtivo.edital_nome }}</p>
-                        <!-- Barra de progresso com trilho #1E293B e percentual fora da barra -->
-                        <div class="edital-progress-track w-full h-1.5 rounded-full bg-slate-200 dark:bg-[#1E293B] overflow-hidden">
-                            <div class="h-full rounded-full bg-emerald-500 dark:bg-[#6EE7B7] transition-all duration-300"
-                                 :style="{ width: percentualGlobalEdital + '%' }"></div>
-                        </div>
-                    </div>
-
-                    <!-- Botão Toggle Dark / Light -->
-                    <button @click="alternarTema()"
-                        class="btn-theme-toggle w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-[#1B2638] text-slate-700 dark:text-[#F1F5F9] hover:bg-slate-200 dark:hover:bg-[#202E44] border border-transparent dark:border-[#24324A] transition-all">
-                        <span class="flex items-center gap-2">
-                            <i :class="tema === 'dark' ? 'fa-solid fa-moon text-indigo-400 dark:text-[#7DD3FC]' : 'fa-solid fa-sun text-amber-500'"></i>
-                            <span>{{ tema === 'dark' ? 'Modo Escuro' : 'Modo Claro' }}</span>
-                        </span>
-                        <span class="theme-toggle-pill text-xs uppercase tracking-wider text-slate-400 dark:text-[#94A3B8] px-2 py-0.5 rounded bg-slate-200/60 dark:bg-[#141D2E] border border-transparent dark:border-[#24324A] font-extrabold">Alternar</span>
-                    </button>
-                </div>
-            </aside>
 
             <!-- ========================================== -->
             <!-- ÁREA PRINCIPAL DIREITA (HEADER + MAIN)     -->
             <!-- ========================================== -->
-            <div class="flex-1 flex flex-col min-w-0 h-screen overflow-y-auto bg-slate-100 dark:bg-[#0B1220]">
+            <div v-if="estadoAplicacao === 'app'" class="flex-1 flex flex-col min-w-0 h-screen overflow-y-auto bg-slate-100 dark:bg-[#0B1220]">
                 
                 <!-- TOPBAR MINIMALISTA SAAS -->
                 <header class="bg-white/95 dark:bg-[#141D2E]/95 backdrop-blur-md border-b border-slate-200/80 dark:border-[#24324A] sticky top-0 z-30 px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4 flex-shrink-0">
@@ -3732,6 +3857,29 @@
                 <!-- ABA 5: DASHBOARD & MATRIZ SEMANAL          -->
                 <!-- ========================================== -->
                 <div v-if="abaAtiva === 'dashboard'" class="space-y-6">
+                    <!-- SELETOR DE ABAS DO DASHBOARD GERAL -->
+                    <div class="bg-white dark:bg-[#141D2E] rounded-2xl border border-slate-200 dark:border-[#24324A] p-2 shadow-xs flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <button type="button" @click="mudarAbaDashboardModo('atual')"
+                                :class="abaDashboardModo === 'atual' ? 'bg-blue-600 text-white shadow-md shadow-blue-600/20 font-bold' : 'text-slate-600 dark:text-[#94A3B8] hover:bg-slate-100 dark:hover:bg-[#1B2638] font-semibold'"
+                                class="px-4 py-2 rounded-xl text-xs sm:text-sm transition-all flex items-center gap-2 cursor-pointer">
+                                <i class="fa-solid fa-bullseye"></i>
+                                <span>Preparação Atual</span>
+                            </button>
+                            <button type="button" @click="mudarAbaDashboardModo('todas')"
+                                :class="abaDashboardModo === 'todas' ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20 font-bold' : 'text-slate-600 dark:text-[#94A3B8] hover:bg-slate-100 dark:hover:bg-[#1B2638] font-semibold'"
+                                class="px-4 py-2 rounded-xl text-xs sm:text-sm transition-all flex items-center gap-2 cursor-pointer">
+                                <i class="fa-solid fa-layer-group"></i>
+                                <span>Totalizador (Todas as Preparações)</span>
+                            </button>
+                        </div>
+                        <span class="text-xs font-semibold text-slate-400 dark:text-[#94A3B8] px-2">
+                            {{ abaDashboardModo === 'atual' ? 'Exibindo métricas apenas da preparação ativa' : 'Consolidando horas, questões e disciplinas de todas as preparações' }}
+                        </span>
+                    </div>
+
+                    <!-- ABA 1: PREPARAÇÃO ATUAL -->
+                    <div v-if="abaDashboardModo === 'atual'" class="space-y-6">
                     <!-- KPIs -->
                     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
                         <div class="relative bg-white dark:bg-[#141D2E] rounded-2xl border border-slate-200 dark:border-[#24324A] p-5 shadow-xs">
@@ -3933,6 +4081,169 @@
                             <p class="text-xs text-slate-500 dark:text-[#94A3B8] mb-4">Comparativo de precisão por matéria</p>
                             <div class="h-56 relative"><canvas id="chartDisciplinas"></canvas></div>
                         </div>
+                    </div>
+                    </div>
+
+                    <!-- ABA 2: TOTALIZADOR (TODAS AS PREPARAÇÕES) -->
+                    <div v-else class="space-y-6">
+                        <div v-if="carregandoHistoricoPreparacoes && !historicoPreparacoesData"
+                            class="bg-white dark:bg-[#141D2E] rounded-3xl border border-slate-200 dark:border-[#24324A] p-12 text-center">
+                            <i class="fa-solid fa-spinner fa-spin text-3xl text-indigo-500 mb-3"></i>
+                            <p class="text-sm font-bold text-slate-600 dark:text-[#94A3B8]">Consolidando totalizador de todas as preparações...</p>
+                        </div>
+
+                        <template v-else-if="historicoPreparacoesData">
+                            <!-- KPIs TOTALIZADORES DE TODAS AS PREPARAÇÕES -->
+                            <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
+                                <div class="bg-white dark:bg-[#141D2E] rounded-2xl border border-slate-200 dark:border-[#24324A] p-5 shadow-xs">
+                                    <div class="text-xs text-slate-500 dark:text-[#94A3B8] font-bold uppercase tracking-wider mb-1">Preparações</div>
+                                    <div class="text-3xl font-black text-indigo-600 dark:text-[#C4B5FD]">{{ historicoPreparacoesData.resumo_global.total_preparacoes }}</div>
+                                    <div class="text-[11px] text-slate-400 mt-1 font-semibold">
+                                        {{ historicoPreparacoesData.resumo_global.preparacoes_ativas }} ativas · {{ historicoPreparacoesData.resumo_global.preparacoes_encerradas }} encerradas
+                                    </div>
+                                </div>
+                                <div class="bg-white dark:bg-[#141D2E] rounded-2xl border border-slate-200 dark:border-[#24324A] p-5 shadow-xs">
+                                    <div class="text-xs text-slate-500 dark:text-[#94A3B8] font-bold uppercase tracking-wider mb-1">Horas Totais</div>
+                                    <div class="text-3xl font-black text-blue-600 dark:text-[#7DD3FC]">{{ formatarHorasDecimais(historicoPreparacoesData.resumo_global.horas_liquidas_totais) }}</div>
+                                    <div class="text-[11px] text-slate-400 mt-1 font-semibold">
+                                        {{ historicoPreparacoesData.resumo_global.dias_estudados_unicos }} dias estudados únicos
+                                    </div>
+                                </div>
+                                <div class="bg-white dark:bg-[#141D2E] rounded-2xl border border-slate-200 dark:border-[#24324A] p-5 shadow-xs">
+                                    <div class="text-xs text-slate-500 dark:text-[#94A3B8] font-bold uppercase tracking-wider mb-1">Sessões Totais</div>
+                                    <div class="text-3xl font-black text-purple-600 dark:text-[#C4B5FD]">{{ historicoPreparacoesData.resumo_global.total_sessoes }}</div>
+                                    <div class="text-[11px] text-slate-400 mt-1 font-semibold">
+                                        {{ historicoPreparacoesData.resumo_global.total_disciplinas_unicas }} disciplinas somadas
+                                    </div>
+                                </div>
+                                <div class="bg-white dark:bg-[#141D2E] rounded-2xl border border-slate-200 dark:border-[#24324A] p-5 shadow-xs">
+                                    <div class="text-xs text-slate-500 dark:text-[#94A3B8] font-bold uppercase tracking-wider mb-1">Questões Totais</div>
+                                    <div class="text-3xl font-black text-slate-800 dark:text-[#F1F5F9]">{{ historicoPreparacoesData.resumo_global.total_questoes.toLocaleString('pt-BR') }}</div>
+                                    <div class="text-[11px] text-slate-400 mt-1 font-semibold">
+                                        <span class="text-emerald-600 dark:text-[#6EE7B7]">{{ historicoPreparacoesData.resumo_global.total_acertos }} C</span> ·
+                                        <span class="text-rose-600 dark:text-[#FCA5A5]">{{ historicoPreparacoesData.resumo_global.total_erros }} E</span>
+                                    </div>
+                                </div>
+                                <div class="bg-white dark:bg-[#141D2E] rounded-2xl border border-slate-200 dark:border-[#24324A] p-5 shadow-xs col-span-2 lg:col-span-1">
+                                    <div class="text-xs text-slate-500 dark:text-[#94A3B8] font-bold uppercase tracking-wider mb-1">Rendimento Global</div>
+                                    <div class="text-3xl font-black" :class="corFaixaRendimento(historicoPreparacoesData.resumo_global.aproveitamento_global).texto">
+                                        {{ historicoPreparacoesData.resumo_global.aproveitamento_global }}%
+                                    </div>
+                                    <div class="text-[11px] text-slate-400 mt-1 font-semibold">Consolidado de todas as questões</div>
+                                </div>
+                            </div>
+
+                            <!-- GRÁFICO CONSOLIDADO DE RENDIMENTO POR DISCIPLINA -->
+                            <div class="bg-white dark:bg-[#141D2E] rounded-3xl border border-slate-200 dark:border-[#24324A] p-6 shadow-xs">
+                                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+                                    <div>
+                                        <h4 class="font-extrabold text-slate-900 dark:text-[#F1F5F9] text-base">Gráfico Consolidado de Rendimento por Disciplina</h4>
+                                        <p class="text-xs text-slate-500 dark:text-[#94A3B8]">Taxa de acerto acumulada somando todas as preparações</p>
+                                    </div>
+                                    <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
+                                        <span class="px-2 py-0.5 rounded-md border bg-blue-50 text-blue-700 border-blue-200">&ge; 86%</span>
+                                        <span class="px-2 py-0.5 rounded-md border bg-emerald-50 text-emerald-700 border-emerald-200">76%–85%</span>
+                                        <span class="px-2 py-0.5 rounded-md border bg-amber-50 text-amber-700 border-amber-200">65%–75%</span>
+                                        <span class="px-2 py-0.5 rounded-md border bg-rose-50 text-rose-700 border-rose-200">&lt; 65%</span>
+                                    </div>
+                                </div>
+                                <div class="h-64 relative"><canvas id="chartDisciplinasTotalizadorGlobal"></canvas></div>
+                            </div>
+
+                            <!-- TABELA TOTALIZADORA DE DISCIPLINAS (TODAS AS PREPARAÇÕES) -->
+                            <div class="bg-white dark:bg-[#141D2E] rounded-3xl border border-slate-200 dark:border-[#24324A] shadow-xs overflow-hidden">
+                                <div class="p-5 border-b border-slate-200 dark:border-[#24324A] flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+                                    <div>
+                                        <h4 class="font-extrabold text-slate-900 dark:text-[#F1F5F9] text-base">
+                                            Rendimento das Disciplinas — Totalizador de Todas as Preparações
+                                        </h4>
+                                        <p class="text-xs text-slate-500 dark:text-[#94A3B8]">
+                                            Soma unificada de horas, sessões, acertos e erros por matéria entre todos os editais estudados.
+                                        </p>
+                                    </div>
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <input v-model="buscaDiscDashboardGlobal" type="text" placeholder="Filtrar disciplina ou preparação..."
+                                            class="px-3 py-2 rounded-xl border border-slate-200 dark:border-[#24324A] bg-slate-50 dark:bg-[#1B2638] text-xs font-semibold text-slate-700 dark:text-[#F1F5F9] outline-none focus:ring-2 focus:ring-indigo-500">
+                                        <select v-model="ordemDiscDashboardGlobal"
+                                            class="px-3 py-2 rounded-xl border border-slate-200 dark:border-[#24324A] bg-slate-50 dark:bg-[#1B2638] text-xs font-bold text-slate-700 dark:text-[#F1F5F9] outline-none">
+                                            <option value="rendimento_desc">Maior % Rendimento</option>
+                                            <option value="rendimento_asc">Menor % Rendimento</option>
+                                            <option value="questoes_desc">Mais Questões</option>
+                                            <option value="horas_desc">Mais Horas</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="overflow-x-auto">
+                                    <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                                        <thead>
+                                            <tr class="bg-slate-50 dark:bg-[#1B2638] border-b border-slate-200 dark:border-[#24324A] text-slate-500 dark:text-[#94A3B8] uppercase text-xs">
+                                                <th class="py-3 px-4 font-bold w-12 text-center">#</th>
+                                                <th class="py-3 px-4 font-bold">Disciplina</th>
+                                                <th class="py-3 px-4 font-bold text-center">Preparações</th>
+                                                <th class="py-3 px-4 font-bold text-center">Horas</th>
+                                                <th class="py-3 px-4 font-bold text-center">Sessões</th>
+                                                <th class="py-3 px-4 font-bold text-center">Acertos</th>
+                                                <th class="py-3 px-4 font-bold text-center">Erros</th>
+                                                <th class="py-3 px-4 font-bold text-center">Questões</th>
+                                                <th class="py-3 px-4 font-bold text-right">Rendimento (%)</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="divide-y divide-slate-100 dark:divide-[#24324A]">
+                                            <tr v-for="(d, idx) in disciplinasTotalizadorGlobal" :key="d.nome"
+                                                class="hover:bg-slate-50/70 dark:hover:bg-[#1A2438]/60 transition-colors">
+                                                <td class="py-3 px-4 text-center font-bold text-slate-400">{{ idx + 1 }}º</td>
+                                                <td class="py-3 px-4">
+                                                    <div class="font-bold text-slate-800 dark:text-[#F1F5F9]">{{ d.nome }}</div>
+                                                    <div class="flex flex-wrap gap-1 mt-1">
+                                                        <span v-for="p in d.preparacoes" :key="p"
+                                                            class="text-[10px] px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[#1B2638] text-slate-500 dark:text-[#94A3B8] font-semibold">
+                                                            {{ p }}
+                                                        </span>
+                                                    </div>
+                                                </td>
+                                                <td class="py-3 px-4 text-center font-bold text-indigo-600 dark:text-[#C4B5FD]">{{ d.qtd_preparacoes }}</td>
+                                                <td class="py-3 px-4 text-center font-bold text-blue-600 dark:text-[#7DD3FC]">{{ formatarHorasDecimais(d.horas_estudadas) }}</td>
+                                                <td class="py-3 px-4 text-center text-slate-600 dark:text-[#CBD5E1] font-semibold">{{ d.total_sessoes }}</td>
+                                                <td class="py-3 px-4 text-center font-extrabold text-emerald-600 dark:text-[#6EE7B7]">{{ d.total_acertos }}</td>
+                                                <td class="py-3 px-4 text-center font-bold text-rose-600 dark:text-[#FCA5A5]">{{ d.total_erros }}</td>
+                                                <td class="py-3 px-4 text-center font-bold text-slate-700 dark:text-[#F1F5F9]">{{ d.total_questoes }}</td>
+                                                <td class="py-3 px-4">
+                                                    <div v-if="d.total_questoes > 0" class="flex items-center justify-end gap-3">
+                                                        <div class="hidden sm:block w-20 h-2 bg-slate-100 dark:bg-[#1B2638] rounded-full overflow-hidden">
+                                                            <div class="h-full rounded-full" :class="d.cor.barra"
+                                                                :style="{ width: Math.min(100, d.aproveitamento_perc) + '%' }"></div>
+                                                        </div>
+                                                        <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold border min-w-[66px] text-center"
+                                                            :class="d.cor.badge">
+                                                            {{ d.aproveitamento_perc.toFixed(1).replace('.', ',') }}%
+                                                        </span>
+                                                    </div>
+                                                    <div v-else class="text-right text-xs text-slate-400 italic">Sem questões</div>
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                        <tfoot v-if="disciplinasTotalizadorGlobal.length > 0"
+                                            class="bg-slate-900 dark:bg-[#1B2638] text-white border-t border-slate-700 dark:border-[#24324A] font-bold">
+                                            <tr>
+                                                <td colspan="3" class="py-3.5 px-4 uppercase tracking-wider text-xs font-extrabold">
+                                                    Total Consolidado ({{ disciplinasTotalizadorGlobal.length }} disciplinas)
+                                                </td>
+                                                <td class="py-3.5 px-4 text-center text-blue-300">{{ formatarHorasDecimais(totaisDisciplinasGlobal.horas) }}</td>
+                                                <td class="py-3.5 px-4 text-center">{{ totaisDisciplinasGlobal.sessoes }}</td>
+                                                <td class="py-3.5 px-4 text-center text-emerald-300">{{ totaisDisciplinasGlobal.acertos }}</td>
+                                                <td class="py-3.5 px-4 text-center text-rose-300">{{ totaisDisciplinasGlobal.erros }}</td>
+                                                <td class="py-3.5 px-4 text-center">{{ totaisDisciplinasGlobal.questoes }}</td>
+                                                <td class="py-3.5 px-4 text-right">
+                                                    <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-white/15 text-white">
+                                                        {{ totaisDisciplinasGlobal.perc.toFixed(1).replace('.', ',') }}%
+                                                    </span>
+                                                </td>
+                                            </tr>
+                                        </tfoot>
+                                    </table>
+                                </div>
+                            </div>
+                        </template>
                     </div>
                 </div>
 
@@ -4544,6 +4855,136 @@
                                 <span class="kpi-help kpi-help-right kpi-help-corner" tabindex="0">?<span class="kpi-help-box"><strong>Carga Diária &amp; Médias Móveis:</strong> compara minutos diários com médias móveis de 7d e 30d para detectar queda de ritmo.<span class="kpi-meta">Padrão ideal: média de 7d acima ou próxima da de 30d indica ritmo mantido/crescente.</span></span></span>
                                 <h4 class="font-bold text-slate-900 dark:text-[#F1F5F9] text-sm mb-4 pr-6">Carga Diária &amp; Médias Móveis (7d / 30d)</h4>
                                 <div class="relative h-64 w-full"><canvas id="chartEvolucaoRisco"></canvas></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- CALENDÁRIO ANUAL DE DIAS ESTUDADOS (TODAS AS PREPARAÇÕES) -->
+                    <div v-if="calendarioAnualData"
+                        class="bg-white dark:bg-[#141D2E] rounded-3xl border border-slate-200 dark:border-[#24324A] p-6 shadow-xs space-y-5">
+                        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-slate-100 dark:border-[#24324A] pb-4">
+                            <div>
+                                <h4 class="font-extrabold text-slate-900 dark:text-[#F1F5F9] text-lg flex items-center gap-2">
+                                    <i class="fa-solid fa-calendar-check text-indigo-500"></i>
+                                    <span>Calendário Anual de Estudos — Todas as Preparações ({{ calendarioAnualData.ano }})</span>
+                                </h4>
+                                <p class="text-xs text-slate-500 dark:text-[#94A3B8] mt-0.5">
+                                    Cada dia estudado recebe a cor da preparação correspondente. Passe o mouse sobre um dia para ver qual preparação foi estudada.
+                                </p>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-3">
+                                <div class="flex items-center gap-3 text-xs font-bold bg-slate-50 dark:bg-[#1B2638] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-[#24324A]">
+                                    <span class="text-slate-600 dark:text-[#CBD5E1]"><strong class="text-indigo-600 dark:text-[#7DD3FC]">{{ calendarioAnualData.resumo_ano.dias_estudados }}</strong> dias</span>
+                                    <span class="text-slate-300 dark:text-slate-600">•</span>
+                                    <span class="text-slate-600 dark:text-[#CBD5E1]"><strong class="text-emerald-600 dark:text-[#6EE7B7]">{{ calendarioAnualData.resumo_ano.horas_totais }}h</strong></span>
+                                    <span class="text-slate-300 dark:text-slate-600">•</span>
+                                    <span class="text-slate-600 dark:text-[#CBD5E1]"><strong>{{ calendarioAnualData.resumo_ano.questoes_totais }}</strong> q.</span>
+                                </div>
+                                <select :value="calendarioAnualData.ano" @change="carregarCalendarioAnual($event.target.value)"
+                                    class="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-[#24324A] bg-white dark:bg-[#1B2638] text-xs font-extrabold text-slate-800 dark:text-[#F1F5F9] outline-none cursor-pointer">
+                                    <option v-for="a in calendarioAnualData.anos_disponiveis" :key="a" :value="a">Ano {{ a }}</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- LEGENDA INTERATIVA DE CORES POR PREPARAÇÃO -->
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="text-xs font-bold text-slate-500 dark:text-[#94A3B8] uppercase mr-1">Preparações:</span>
+                            <button type="button" @click="filtroPrepCalendarioAnual = null"
+                                :class="filtroPrepCalendarioAnual === null ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 border-transparent' : 'bg-slate-50 dark:bg-[#1B2638] text-slate-600 dark:text-[#CBD5E1] border-slate-200 dark:border-[#24324A]'"
+                                class="px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer">
+                                Todas
+                            </button>
+                            <button v-for="prep in calendarioAnualData.legenda_preparacoes" :key="prep.edital_id"
+                                type="button"
+                                @click="filtroPrepCalendarioAnual = (filtroPrepCalendarioAnual === prep.edital_id ? null : prep.edital_id)"
+                                :class="filtroPrepCalendarioAnual === prep.edital_id ? 'ring-2 ring-offset-1 ring-indigo-500 bg-indigo-50 dark:bg-[#22314A]' : 'bg-slate-50 dark:bg-[#1B2638] hover:bg-slate-100 dark:hover:bg-[#202E46]'"
+                                class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold border border-slate-200 dark:border-[#24324A] transition-all cursor-pointer">
+                                <span class="w-3 h-3 rounded-full shrink-0 shadow-xs" :style="{ backgroundColor: prep.cor_hex }"></span>
+                                <span class="text-slate-800 dark:text-[#F1F5F9]">{{ prep.nome }}</span>
+                                <span class="text-[10px] px-1.5 py-0.5 rounded bg-white/80 dark:bg-[#141D2E] text-slate-500 dark:text-[#94A3B8]">
+                                    {{ prep.dias_estudados }}d · {{ prep.horas }}h
+                                </span>
+                                <span v-if="prep.encerrado" class="text-[9px] uppercase px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-700 text-slate-600 dark:text-slate-300">Encerrada</span>
+                            </button>
+                        </div>
+
+                        <!-- BARRA DE DETALHE AO PASSAR O MOUSE -->
+                        <div class="min-h-[48px] px-4 py-2.5 rounded-2xl bg-slate-50 dark:bg-[#1B2638] border border-slate-200/80 dark:border-[#24324A] flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <template v-if="diaHoverCalendarioAnual && diaHoverCalendarioAnual.estudou">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="font-black text-slate-900 dark:text-[#F1F5F9]">
+                                        <i class="fa-regular fa-calendar mr-1 text-indigo-500"></i>{{ diaHoverCalendarioAnual.data_br }}
+                                    </span>
+                                    <span v-for="p in diaHoverCalendarioAnual.preparacoes" :key="p.edital_id"
+                                        class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white dark:bg-[#141D2E] border border-slate-200 dark:border-[#24324A] font-bold text-slate-800 dark:text-[#F1F5F9]">
+                                        <span class="w-2.5 h-2.5 rounded-full" :style="{ backgroundColor: p.cor_hex }"></span>
+                                        <span>Preparação: <strong>{{ p.nome }}</strong></span>
+                                        <span class="text-slate-500 dark:text-[#94A3B8]">({{ p.horas_fmt }}<template v-if="p.questoes > 0"> · {{ p.questoes }} q.</template>)</span>
+                                    </span>
+                                </div>
+                                <div class="text-[11px] text-slate-500 dark:text-[#94A3B8] font-semibold truncate max-w-xl">
+                                    Matérias: {{ diaHoverCalendarioAnual.preparacoes.flatMap(p => p.disciplinas).join(', ') }}
+                                </div>
+                            </template>
+                            <template v-else-if="diaHoverCalendarioAnual">
+                                <span class="text-slate-500 dark:text-[#94A3B8] font-semibold">
+                                    <i class="fa-regular fa-calendar mr-1.5"></i>{{ diaHoverCalendarioAnual.data_br }} — Nenhum estudo registrado nesta data.
+                                </span>
+                            </template>
+                            <template v-else>
+                                <span class="text-slate-400 dark:text-[#94A3B8] italic">
+                                    <i class="fa-solid fa-arrow-pointer mr-1.5"></i>Passe o mouse sobre qualquer dia colorido no calendário abaixo para identificar a preparação, horas e disciplinas estudadas.
+                                </span>
+                            </template>
+                        </div>
+
+                        <!-- GRADE ANUAL DE 12 MESES -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                            <div v-for="mes in calendarioAnualData.meses" :key="mes.mes"
+                                class="p-4 rounded-2xl bg-slate-50/70 dark:bg-[#182234] border border-slate-200/80 dark:border-[#24324A]">
+                                <div class="flex items-center justify-between mb-2.5">
+                                    <h5 class="font-extrabold text-xs uppercase tracking-wider text-slate-800 dark:text-[#F1F5F9]">{{ mes.nome }}</h5>
+                                    <span v-if="mes.dias_estudados_mes > 0"
+                                        class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-[#C4B5FD]">
+                                        {{ mes.dias_estudados_mes }}d · {{ mes.horas_mes }}h
+                                    </span>
+                                    <span v-else class="text-[10px] text-slate-400">0d</span>
+                                </div>
+                                <div class="grid grid-cols-7 gap-1 text-[9px] font-bold text-slate-400 dark:text-[#64748B] text-center mb-1">
+                                    <span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span><span>D</span>
+                                </div>
+                                <div class="grid grid-cols-7 gap-1">
+                                    <div v-for="n in mes.offset_segunda" :key="'off-' + mes.mes + '-' + n" class="h-7"></div>
+                                    <div v-for="dia in mes.dias" :key="dia.data_str"
+                                        @mouseenter="diaHoverCalendarioAnual = dia"
+                                        :title="tooltipDiaAnual(dia)"
+                                        :style="estiloCelulaDiaAnual(dia)"
+                                        :class="[
+                                            dia.estudou ? 'font-extrabold shadow-xs scale-100 hover:scale-110 z-10' : 'bg-white dark:bg-[#111927] text-slate-400 dark:text-[#64748B] border-slate-200/70 dark:border-[#223147]',
+                                            dia.is_hoje ? 'ring-2 ring-blue-500 dark:ring-cyan-400' : ''
+                                        ]"
+                                        class="relative group h-7 rounded-lg border flex items-center justify-center text-[11px] transition-transform cursor-default select-none">
+                                        <span>{{ dia.dia }}</span>
+                                        <!-- TOOLTIP FLUTUANTE AO PASSAR O MOUSE -->
+                                        <div v-if="dia.estudou"
+                                            class="pointer-events-none hidden group-hover:block absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-56 p-2.5 rounded-xl bg-slate-900 text-white text-[11px] shadow-xl z-50 border border-slate-700 text-left">
+                                            <div class="font-extrabold text-slate-200 border-b border-slate-700 pb-1 mb-1.5 flex items-center justify-between">
+                                                <span>{{ dia.data_br }}</span>
+                                                <span class="text-emerald-400">{{ dia.horas_fmt }}</span>
+                                            </div>
+                                            <div v-for="p in dia.preparacoes" :key="p.edital_id" class="mb-1 last:mb-0">
+                                                <div class="flex items-center gap-1.5 font-bold">
+                                                    <span class="w-2.5 h-2.5 rounded-full shrink-0" :style="{ backgroundColor: p.cor_hex }"></span>
+                                                    <span class="truncate">{{ p.nome }}</span>
+                                                </div>
+                                                <div class="text-[10px] text-slate-300 pl-4">
+                                                    {{ p.horas_fmt }}<template v-if="p.questoes > 0"> · {{ p.questoes }} questões</template>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -5320,6 +5761,326 @@
                                                     Ciclo</p>
                                                 <p class="text-2xl font-black text-emerald-400 font-mono-timer">{{
                                                     resultadoAtual.acerto_geral_perc.toFixed(1) }}%</p>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- RENDIMENTO BRUTO NA PROVA (TOTAL BRUTO, BÁSICAS, ESPECÍFICAS) -->
+                                    <div v-if="resumoRendimentoBruto && resumoRendimentoBruto.totalBruto.total > 0"
+                                        class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex items-center justify-between">
+                                            <div>
+                                                <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Rendimento Total Bruto</p>
+                                                <h4 class="text-2xl font-black mt-1" :class="resumoRendimentoBruto.totalBruto.cor.texto">
+                                                    {{ resumoRendimentoBruto.totalBruto.perc.toFixed(1).replace('.', ',') }}%
+                                                </h4>
+                                                <p class="text-xs text-slate-500 mt-1">
+                                                    <span class="font-bold text-slate-700">{{ resumoRendimentoBruto.totalBruto.acertos }}</span> acertos ·
+                                                    <span class="font-bold text-rose-600">{{ resumoRendimentoBruto.totalBruto.erros }}</span> erros
+                                                    <span class="text-slate-400">({{ resumoRendimentoBruto.totalBruto.total }} q.)</span>
+                                                </p>
+                                            </div>
+                                            <span class="px-2.5 py-1 rounded-xl text-[11px] font-bold border" :class="resumoRendimentoBruto.totalBruto.cor.badge">
+                                                {{ resumoRendimentoBruto.totalBruto.acertos }}/{{ resumoRendimentoBruto.totalBruto.total }}
+                                            </span>
+                                        </div>
+
+                                        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex items-center justify-between">
+                                            <div>
+                                                <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Rendimento Básicas</p>
+                                                <h4 class="text-2xl font-black mt-1" :class="resumoRendimentoBruto.basicas.cor.texto">
+                                                    {{ resumoRendimentoBruto.basicas.perc.toFixed(1).replace('.', ',') }}%
+                                                </h4>
+                                                <p class="text-xs text-slate-500 mt-1">
+                                                    <span class="font-bold text-slate-700">{{ resumoRendimentoBruto.basicas.acertos }}</span> acertos ·
+                                                    <span class="font-bold text-rose-600">{{ resumoRendimentoBruto.basicas.erros }}</span> erros
+                                                    <span class="text-slate-400">({{ resumoRendimentoBruto.basicas.total }} q.)</span>
+                                                </p>
+                                            </div>
+                                            <span class="px-2.5 py-1 rounded-xl text-[11px] font-bold border" :class="resumoRendimentoBruto.basicas.cor.badge">
+                                                {{ resumoRendimentoBruto.basicas.acertos }}/{{ resumoRendimentoBruto.basicas.total }}
+                                            </span>
+                                        </div>
+
+                                        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex items-center justify-between">
+                                            <div>
+                                                <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Rendimento Específicas</p>
+                                                <h4 class="text-2xl font-black mt-1" :class="resumoRendimentoBruto.especificas.cor.texto">
+                                                    {{ resumoRendimentoBruto.especificas.perc.toFixed(1).replace('.', ',') }}%
+                                                </h4>
+                                                <p class="text-xs text-slate-500 mt-1">
+                                                    <span class="font-bold text-slate-700">{{ resumoRendimentoBruto.especificas.acertos }}</span> acertos ·
+                                                    <span class="font-bold text-rose-600">{{ resumoRendimentoBruto.especificas.erros }}</span> erros
+                                                    <span class="text-slate-400">({{ resumoRendimentoBruto.especificas.total }} q.)</span>
+                                                </p>
+                                            </div>
+                                            <span class="px-2.5 py-1 rounded-xl text-[11px] font-bold border" :class="resumoRendimentoBruto.especificas.cor.badge">
+                                                {{ resumoRendimentoBruto.especificas.acertos }}/{{ resumoRendimentoBruto.especificas.total }}
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                    <!-- NOTAS POR DISCIPLINA (DO MAIOR PARA O MENOR RENDIMENTO) -->
+                                    <div v-if="rankingNotasProva && rankingNotasProva.length > 0"
+                                        class="bg-white rounded-3xl border border-slate-200 shadow-xs overflow-hidden">
+                                        <div class="p-5 bg-slate-50 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+                                            <div>
+                                                <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-2">
+                                                    <i class="fa-solid fa-ranking-star text-indigo-500"></i>
+                                                    Notas por Disciplina (Maior para o Menor Rendimento)
+                                                </h3>
+                                                <p class="text-xs text-slate-500 mt-0.5">Acertos, erros e aproveitamento oficial ordenados do melhor para o pior desempenho.</p>
+                                            </div>
+                                            <div class="flex flex-wrap items-center gap-2 text-[11px] font-bold">
+                                                <span class="px-2 py-0.5 rounded-md border bg-blue-50 text-blue-700 border-blue-200">&ge; 86% Azul</span>
+                                                <span class="px-2 py-0.5 rounded-md border bg-emerald-50 text-emerald-700 border-emerald-200">76%–85% Verde</span>
+                                                <span class="px-2 py-0.5 rounded-md border bg-amber-50 text-amber-700 border-amber-200">65%–75% Amarelo</span>
+                                                <span class="px-2 py-0.5 rounded-md border bg-rose-50 text-rose-700 border-rose-200">&lt; 65% Vermelho</span>
+                                            </div>
+                                        </div>
+                                        <div class="overflow-x-auto">
+                                            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                                                <thead>
+                                                    <tr class="border-b border-slate-100 text-slate-500 bg-slate-50/60">
+                                                        <th class="py-3 px-4 font-bold w-12 text-center">#</th>
+                                                        <th class="py-3 px-4 font-bold">Disciplina</th>
+                                                        <th class="py-3 px-4 font-bold text-center">Grupo</th>
+                                                        <th class="py-3 px-4 font-bold text-center">Acertos</th>
+                                                        <th class="py-3 px-4 font-bold text-center">Erros</th>
+                                                        <th class="py-3 px-4 font-bold text-center">Total</th>
+                                                        <th class="py-3 px-4 font-bold text-right">Rendimento (%)</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody class="divide-y divide-slate-100">
+                                                    <tr v-for="(d, idx) in rankingNotasProva" :key="d.disciplina_id"
+                                                        class="hover:bg-slate-50/70 transition-colors">
+                                                        <td class="py-3 px-4 text-center font-bold text-slate-400">{{ idx + 1 }}º</td>
+                                                        <td class="py-3 px-4 font-bold text-slate-800">{{ d.nome }}</td>
+                                                        <td class="py-3 px-4 text-center">
+                                                            <span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase"
+                                                                :class="d.grupo_conhecimento === 'ESPECIFICOS' ? 'bg-purple-50 text-purple-700' : 'bg-slate-100 text-slate-600'">
+                                                                {{ d.grupo_conhecimento === 'ESPECIFICOS' ? 'Específicas' : 'Básicas' }}
+                                                            </span>
+                                                        </td>
+                                                        <td class="py-3 px-4 text-center font-extrabold text-slate-800">{{ d.acertos_prova }}</td>
+                                                        <td class="py-3 px-4 text-center font-bold text-rose-600">{{ d.erros_prova }}</td>
+                                                        <td class="py-3 px-4 text-center text-slate-500 font-semibold">{{ d.total_prova }}</td>
+                                                        <td class="py-3 px-4">
+                                                            <div class="flex items-center justify-end gap-3">
+                                                                <div class="hidden sm:block w-24 h-2 bg-slate-100 rounded-full overflow-hidden">
+                                                                    <div class="h-full rounded-full transition-all" :class="d.cor.barra"
+                                                                        :style="{ width: Math.min(100, d.perc_prova) + '%' }"></div>
+                                                                </div>
+                                                                <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold border min-w-[68px] text-center"
+                                                                    :class="d.cor.badge">
+                                                                    {{ d.perc_prova.toFixed(1).replace('.', ',') }}%
+                                                                </span>
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+
+                                    <!-- SIMULADO DE MELHORIA: COMO FUI E ONDE CORRIGIR OS MAIORES PONTOS DE ERRO -->
+                                    <div v-if="simuladorRaioX"
+                                        class="bg-white rounded-3xl border border-slate-200 shadow-xs overflow-hidden">
+                                        <div class="p-5 bg-gradient-to-r from-slate-900 to-indigo-950 text-white flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                                            <div>
+                                                <h3 class="text-sm font-extrabold uppercase tracking-wider flex items-center gap-2">
+                                                    <i class="fa-solid fa-sliders text-amber-400"></i>
+                                                    Simulado de Melhoria: Como Fui e Onde Evoluir
+                                                </h3>
+                                                <p class="text-xs text-slate-300 mt-1">
+                                                    Projeção automática corrigindo os maiores pontos de erro para atingir <strong>Mín. Aprovado</strong> e <strong>Máx. Aprovado</strong>.
+                                                </p>
+                                            </div>
+                                            <div class="flex items-center gap-2 bg-white/10 p-1 rounded-xl self-start lg:self-auto">
+                                                <button type="button" @click="simuladorModoPenalidade = 'padrao'"
+                                                    class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all"
+                                                    :class="simuladorModoPenalidade === 'padrao' ? 'bg-white text-slate-900 shadow' : 'text-slate-200 hover:text-white'">
+                                                    Padrão (+1 pt/erro)
+                                                </button>
+                                                <button type="button" @click="simuladorModoPenalidade = 'cebraspe'"
+                                                    class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all"
+                                                    :class="simuladorModoPenalidade === 'cebraspe' ? 'bg-amber-400 text-slate-950 shadow' : 'text-slate-200 hover:text-white'">
+                                                    Cebraspe 1 anula 1 (+2 pts/erro)
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        <div class="p-5 space-y-6">
+                                            <!-- COMO FUI vs SIMULAÇÃO ATUAL -->
+                                            <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3">
+                                                <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+                                                    <p class="text-[10px] font-bold text-slate-400 uppercase">Como Fui (Nota)</p>
+                                                    <p class="text-xl font-black text-slate-800 mt-0.5">{{ simuladorRaioX.notaAtual }}</p>
+                                                    <p class="text-[11px] text-slate-500">{{ simuladorRaioX.totalAcertosProva }} acertos · {{ simuladorRaioX.totalErrosProva }} erros</p>
+                                                </div>
+                                                <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+                                                    <p class="text-[10px] font-bold text-slate-400 uppercase">Distância Corte</p>
+                                                    <p class="text-xl font-black mt-0.5" :class="simuladorRaioX.faltaCorte > 0 ? 'text-rose-600' : 'text-emerald-600'">
+                                                        {{ simuladorRaioX.faltaCorte > 0 ? '-' + simuladorRaioX.faltaCorte : 'OK' }}
+                                                    </p>
+                                                    <p class="text-[11px] text-slate-500">Corte: {{ simuladorRaioX.notaCorte || '-' }}</p>
+                                                </div>
+                                                <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+                                                    <p class="text-[10px] font-bold text-slate-400 uppercase">Falta Mín. Aprov.</p>
+                                                    <p class="text-xl font-black mt-0.5" :class="simuladorRaioX.faltaMin > 0 ? 'text-amber-600' : 'text-emerald-600'">
+                                                        {{ simuladorRaioX.faltaMin > 0 ? '+' + simuladorRaioX.faltaMin + ' pts' : 'Atingido' }}
+                                                    </p>
+                                                    <p class="text-[11px] text-slate-500">Meta: {{ simuladorRaioX.minAprovado || '-' }}</p>
+                                                </div>
+                                                <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+                                                    <p class="text-[10px] font-bold text-slate-400 uppercase">Falta Máx. Aprov.</p>
+                                                    <p class="text-xl font-black mt-0.5" :class="simuladorRaioX.faltaMax > 0 ? 'text-indigo-600' : 'text-blue-600'">
+                                                        {{ simuladorRaioX.faltaMax > 0 ? '+' + simuladorRaioX.faltaMax + ' pts' : 'Atingido' }}
+                                                    </p>
+                                                    <p class="text-[11px] text-slate-500">Meta: {{ simuladorRaioX.maxAprovado || '-' }}</p>
+                                                </div>
+                                                <div class="p-3.5 rounded-2xl bg-indigo-50 border border-indigo-200 col-span-2">
+                                                    <div class="flex items-center justify-between gap-2">
+                                                        <div>
+                                                            <p class="text-[10px] font-bold text-indigo-600 uppercase">Nota Simulada</p>
+                                                            <p class="text-2xl font-black text-indigo-900 mt-0.5">
+                                                                {{ simuladorRaioX.notaSimulada }}
+                                                                <span v-if="simuladorRaioX.pontosGanhos > 0" class="text-xs font-bold text-emerald-600">
+                                                                    (+{{ simuladorRaioX.pontosGanhos }} pts / {{ simuladorRaioX.errosSimulados }} erros)
+                                                                </span>
+                                                            </p>
+                                                        </div>
+                                                        <span class="px-2.5 py-1 rounded-xl text-[11px] font-bold border" :class="simuladorRaioX.statusClasse">
+                                                            {{ simuladorRaioX.statusSimulado }}
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <!-- PLANOS AUTOMÁTICOS: MÍN. APROVADO E MÁX. APROVADO -->
+                                            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                                                <div v-if="simuladorRaioX.planoMin" class="p-5 rounded-2xl border border-emerald-200 bg-emerald-50/50 space-y-3">
+                                                    <div class="flex items-center justify-between gap-2">
+                                                        <div>
+                                                            <h4 class="text-sm font-extrabold text-emerald-900">
+                                                                <i class="fa-solid fa-bullseye mr-1.5 text-emerald-600"></i>
+                                                                Para Atingir Mín. Aprovado ({{ simuladorRaioX.minAprovado }})
+                                                            </h4>
+                                                            <p class="text-xs text-emerald-700" v-if="simuladorRaioX.planoMin.faltaPontos > 0">
+                                                                Corrigindo <strong>{{ simuladorRaioX.planoMin.totalCorrigidos }} erros</strong> nas matérias críticas &rarr; Nota projetada: <strong>{{ simuladorRaioX.planoMin.notaProjetada }}</strong>
+                                                                <span v-if="!simuladorRaioX.planoMin.atingiu" class="text-rose-600 font-bold">(faltariam {{ simuladorRaioX.planoMin.deficitRestante }} pts)</span>
+                                                            </p>
+                                                            <p class="text-xs text-emerald-700 font-semibold" v-else>Você já atingiu esta meta na prova real.</p>
+                                                        </div>
+                                                        <button v-if="simuladorRaioX.planoMin.itens.length > 0" type="button" @click="aplicarPlanoSimulacao('min')"
+                                                            class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shrink-0 cursor-pointer">
+                                                            Simular
+                                                        </button>
+                                                    </div>
+                                                    <div v-if="simuladorRaioX.planoMin.itens.length > 0" class="space-y-1.5">
+                                                        <div v-for="item in simuladorRaioX.planoMin.itens" :key="'min-' + item.disciplina_id"
+                                                            class="flex items-center justify-between text-xs bg-white px-3 py-2 rounded-xl border border-emerald-100">
+                                                            <span class="font-bold text-slate-700 truncate pr-2">{{ item.nome }}</span>
+                                                            <span class="shrink-0 text-slate-600">
+                                                                Corrigir <strong class="text-emerald-700">{{ item.corrigir }}/{{ item.errosAtuais }}</strong> erros
+                                                                <span class="text-slate-400">({{ item.percAtual.toFixed(0) }}% &rarr; {{ item.novoPerc.toFixed(0) }}%)</span>
+                                                                <strong class="text-emerald-600 ml-1">+{{ item.ganhoPontos }} pts</strong>
+                                                            </span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                                <div v-if="simuladorRaioX.planoMax" class="p-5 rounded-2xl border border-blue-200 bg-blue-50/50 space-y-3">
+                                                    <div class="flex items-center justify-between gap-2">
+                                                        <div>
+                                                            <h4 class="text-sm font-extrabold text-blue-900">
+                                                                <i class="fa-solid fa-trophy mr-1.5 text-blue-600"></i>
+                                                                Para Atingir Máx. Aprovado ({{ simuladorRaioX.maxAprovado }})
+                                                            </h4>
+                                                            <p class="text-xs text-blue-700" v-if="simuladorRaioX.planoMax.faltaPontos > 0">
+                                                                Corrigindo <strong>{{ simuladorRaioX.planoMax.totalCorrigidos }} erros</strong> nas matérias críticas &rarr; Nota projetada: <strong>{{ simuladorRaioX.planoMax.notaProjetada }}</strong>
+                                                                <span v-if="!simuladorRaioX.planoMax.atingiu" class="text-rose-600 font-bold">(faltariam {{ simuladorRaioX.planoMax.deficitRestante }} pts)</span>
+                                                            </p>
+                                                            <p class="text-xs text-blue-700 font-semibold" v-else>Você já atingiu esta meta na prova real.</p>
+                                                        </div>
+                                                        <button v-if="simuladorRaioX.planoMax.itens.length > 0" type="button" @click="aplicarPlanoSimulacao('max')"
+                                                            class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shrink-0 cursor-pointer">
+                                                            Simular
+                                                        </button>
+                                                    </div>
+                                                    <div v-if="simuladorRaioX.planoMax.itens.length > 0" class="space-y-1.5">
+                                                        <div v-for="item in simuladorRaioX.planoMax.itens" :key="'max-' + item.disciplina_id"
+                                                            class="flex items-center justify-between text-xs bg-white px-3 py-2 rounded-xl border border-blue-100">
+                                                            <span class="font-bold text-slate-700 truncate pr-2">{{ item.nome }}</span>
+                                                            <span class="shrink-0 text-slate-600">
+                                                                Corrigir <strong class="text-blue-700">{{ item.corrigir }}/{{ item.errosAtuais }}</strong> erros
+                                                                <span class="text-slate-400">({{ item.percAtual.toFixed(0) }}% &rarr; {{ item.novoPerc.toFixed(0) }}%)</span>
+                                                                <strong class="text-blue-600 ml-1">+{{ item.ganhoPontos }} pts</strong>
+                                                            </span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <!-- SIMULADOR INTERATIVO POR DISCIPLINA (MAIORES PONTOS DE ERRO PRIMEIRO) -->
+                                            <div>
+                                                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                                                    <h4 class="text-xs font-bold text-slate-600 uppercase tracking-wider">
+                                                        Ajuste Manual por Disciplina (Ordenado pelos Maiores Pontos de Erro)
+                                                    </h4>
+                                                    <button type="button" @click="resetarSimulacao()"
+                                                        class="px-3 py-1 rounded-lg border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-100 cursor-pointer">
+                                                        <i class="fa-solid fa-rotate-left mr-1"></i> Resetar Simulação
+                                                    </button>
+                                                </div>
+                                                <div class="overflow-x-auto border border-slate-200 rounded-2xl">
+                                                    <table class="w-full text-left border-collapse text-xs">
+                                                        <thead>
+                                                            <tr class="bg-slate-50 border-b border-slate-200 text-slate-500">
+                                                                <th class="py-2.5 px-3 font-bold">Disciplina</th>
+                                                                <th class="py-2.5 px-3 font-bold text-center">Real (A/E)</th>
+                                                                <th class="py-2.5 px-3 font-bold text-center">% Real</th>
+                                                                <th class="py-2.5 px-3 font-bold text-center">Erros Corrigidos</th>
+                                                                <th class="py-2.5 px-3 font-bold text-center">Ganho</th>
+                                                                <th class="py-2.5 px-3 font-bold text-right">% Simulado</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody class="divide-y divide-slate-100">
+                                                            <tr v-for="d in simuladorRaioX.disciplinasSimulador" :key="'sim-' + d.disciplina_id"
+                                                                :class="d.ajuste > 0 ? 'bg-indigo-50/40' : ''">
+                                                                <td class="py-2.5 px-3 font-bold text-slate-800">{{ d.nome }}</td>
+                                                                <td class="py-2.5 px-3 text-center text-slate-600">
+                                                                    <span class="font-bold text-slate-800">{{ d.acertos_prova }}</span> /
+                                                                    <span class="font-bold text-rose-600">{{ d.erros_prova }}</span>
+                                                                </td>
+                                                                <td class="py-2.5 px-3 text-center">
+                                                                    <span class="px-2 py-0.5 rounded-md font-bold border" :class="d.cor.badge">
+                                                                        {{ d.perc_prova.toFixed(1).replace('.', ',') }}%
+                                                                    </span>
+                                                                </td>
+                                                                <td class="py-2.5 px-3">
+                                                                    <div class="flex items-center justify-center gap-1.5">
+                                                                        <button type="button" @click="ajustarErroSimulacao(d.disciplina_id, -1, d.erros_prova)"
+                                                                            :disabled="d.ajuste <= 0"
+                                                                            class="w-6 h-6 rounded-md border border-slate-200 bg-white font-bold text-slate-700 disabled:opacity-40 cursor-pointer">-</button>
+                                                                        <span class="w-10 text-center font-extrabold text-indigo-700">{{ d.ajuste }}/{{ d.erros_prova }}</span>
+                                                                        <button type="button" @click="ajustarErroSimulacao(d.disciplina_id, 1, d.erros_prova)"
+                                                                            :disabled="d.ajuste >= d.erros_prova"
+                                                                            class="w-6 h-6 rounded-md border border-slate-200 bg-white font-bold text-slate-700 disabled:opacity-40 cursor-pointer">+</button>
+                                                                    </div>
+                                                                </td>
+                                                                <td class="py-2.5 px-3 text-center font-bold" :class="d.ganhoPontos > 0 ? 'text-emerald-600' : 'text-slate-400'">
+                                                                    {{ d.ganhoPontos > 0 ? '+' + d.ganhoPontos + ' pts' : '-' }}
+                                                                </td>
+                                                                <td class="py-2.5 px-3 text-right">
+                                                                    <span class="px-2 py-0.5 rounded-md font-bold border" :class="d.novaCor.badge">
+                                                                        {{ d.novoPerc.toFixed(1).replace('.', ',') }}%
+                                                                    </span>
+                                                                </td>
+                                                            </tr>
+                                                        </tbody>
+                                                    </table>
+                                                </div>
                                             </div>
                                         </div>
                                     </div>

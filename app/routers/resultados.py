@@ -6,6 +6,7 @@ from datetime import datetime
 
 from app.database import get_db
 from app.models.edital import Edital
+from app.models.ciclo import CicloEstudos
 from app.models.resultado import ResultadoConcurso, ResultadoDisciplina
 from app.models.sessao import SessaoEstudo
 from app.models.disciplina import Disciplina
@@ -67,6 +68,9 @@ def calcular_estatisticas_edital(db: Session, edital_id: int):
         desempenho_disciplinas.append(DisciplinaDesempenho(
             disciplina_id=disc.id,
             nome=disc.nome,
+            grupo_conhecimento=disc.grupo_conhecimento or "BASICOS",
+            peso_prova=disc.peso_prova or 1.0,
+            qtd_questoes_prova=disc.qtd_questoes_prova,
             percentual_acerto=round(acerto_disc, 2),
             percentual_visto=round(cob_disc, 2),
             horas_dedicadas=round(minutos_disc / 60.0, 2),
@@ -136,9 +140,11 @@ def obter_resultado(edital_id: int, db: Session = Depends(get_db)):
         for d in stats["desempenho_disciplinas"]:
             rd = next((x for x in res.disciplinas_resultado if x.disciplina_id == d.disciplina_id), None)
             if rd:
-                tot_prova = (rd.acertos or 0) + (rd.erros or 0)
+                d.acertos_prova = rd.acertos or 0
+                d.erros_prova = rd.erros or 0
+                tot_prova = d.acertos_prova + d.erros_prova
                 if tot_prova > 0:
-                    d.acertos_prova_perc = round(((rd.acertos or 0) / tot_prova * 100), 2)
+                    d.acertos_prova_perc = round((d.acertos_prova / tot_prova * 100), 2)
                     
         # Atualiza métricas calculadas das sessões
         cob_edital = stats["cobertura_edital_perc"]
@@ -160,6 +166,13 @@ def obter_resultado(edital_id: int, db: Session = Depends(get_db)):
             posicao=res.posicao,
             total_vagas=res.total_vagas,
             resultado_final=res.resultado_final,
+            acertos_basicos=res.acertos_basicos or 0,
+            erros_basicos=res.erros_basicos or 0,
+            nota_basicos=res.nota_basicos or 0.0,
+            acertos_especificos=res.acertos_especificos or 0,
+            erros_especificos=res.erros_especificos or 0,
+            nota_especificos=res.nota_especificos or 0.0,
+            nota_discursiva=res.nota_discursiva or 0.0,
             total_horas=res.total_horas,
             total_dias_estudados=stats["total_dias_estudados"],
             total_topicos=res.total_topicos or stats["total_topicos"],
@@ -281,6 +294,10 @@ def encerrar_preparacao(edital_id: int, dados: ResultadoConcursoCreate, db: Sess
             db.add(rd)
 
     edital.encerrado = True
+    db.query(CicloEstudos).filter(
+        CicloEstudos.edital_id == edital_id,
+        CicloEstudos.ativo == True
+    ).update({"ativo": False})
     db.commit()
     db.refresh(resultado)
     return obter_resultado(edital_id, db)

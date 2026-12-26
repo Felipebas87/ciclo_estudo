@@ -533,3 +533,200 @@ def get_edital_verticalizado(db: Session, edital_id: int) -> Dict[str, Any]:
     }
 
     return resultado
+
+
+def get_calendario_anual_preparacoes(db: Session, ano: int = None) -> Dict[str, Any]:
+    import calendar
+    hoje = date.today()
+
+    PALETA_PREPARACOES = [
+        "#2563eb", "#10b981", "#8b5cf6", "#f59e0b", "#ec4899",
+        "#06b6d4", "#f43f5e", "#84cc16", "#6366f1", "#14b8a6"
+    ]
+    MESES_NOMES = [
+        "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
+        "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"
+    ]
+    MESES_CURTOS = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"]
+
+    editais = db.query(Edital).order_by(Edital.id.asc()).all()
+    cor_por_edital: Dict[int, str] = {}
+    edital_por_id: Dict[int, Edital] = {}
+    for idx, ed in enumerate(editais):
+        cor_por_edital[ed.id] = PALETA_PREPARACOES[idx % len(PALETA_PREPARACOES)]
+        edital_por_id[ed.id] = ed
+
+    disciplinas = db.query(Disciplina).all()
+    disc_por_id = {d.id: d for d in disciplinas}
+
+    sessoes_todas = db.query(SessaoEstudo).order_by(SessaoEstudo.data.asc()).all()
+
+    anos_set = {hoje.year}
+    for s in sessoes_todas:
+        if s.data:
+            anos_set.add(s.data.year)
+    anos_disponiveis = sorted(anos_set, reverse=True)
+
+    if ano is not None:
+        ano_alvo = int(ano)
+    else:
+        anos_com_estudo = sorted({s.data.year for s in sessoes_todas if s.data}, reverse=True)
+        ano_alvo = hoje.year if hoje.year in anos_com_estudo or not anos_com_estudo else anos_com_estudo[0]
+
+    def _fmt_horas(minutos: int) -> str:
+        if minutos <= 0:
+            return "0m"
+        h = minutos // 60
+        m = minutos % 60
+        if h > 0 and m > 0:
+            return f"{h}h {m}m"
+        if h > 0:
+            return f"{h}h"
+        return f"{m}m"
+
+    # Agrupar por data -> edital_id
+    por_dia_edital: Dict[date, Dict[int, Dict[str, Any]]] = defaultdict(dict)
+    stats_ano_por_edital: Dict[int, Dict[str, Any]] = {
+        ed.id: {"dias": set(), "minutos": 0, "questoes": 0, "acertos": 0}
+        for ed in editais
+    }
+
+    for s in sessoes_todas:
+        if not s.data or s.data.year != ano_alvo:
+            continue
+        disc = disc_por_id.get(s.disciplina_id)
+        if not disc or disc.edital_id not in edital_por_id:
+            continue
+        ed_id = disc.edital_id
+        ed = edital_por_id[ed_id]
+
+        bucket = por_dia_edital[s.data].get(ed_id)
+        if bucket is None:
+            bucket = {
+                "edital_id": ed_id,
+                "nome": ed.nome,
+                "cor_hex": cor_por_edital[ed_id],
+                "encerrado": bool(ed.encerrado),
+                "minutos": 0,
+                "questoes": 0,
+                "acertos": 0,
+                "disciplinas_set": set(),
+            }
+            por_dia_edital[s.data][ed_id] = bucket
+
+        mins = int(s.tempo_estudado_minutos or 0)
+        qs = int(s.qtd_questoes_total or 0)
+        ac = int(s.qtd_acertos or 0)
+        bucket["minutos"] += mins
+        bucket["questoes"] += qs
+        bucket["acertos"] += ac
+        if disc.nome:
+            bucket["disciplinas_set"].add(disc.nome)
+
+        st = stats_ano_por_edital[ed_id]
+        st["dias"].add(s.data)
+        st["minutos"] += mins
+        st["questoes"] += qs
+        st["acertos"] += ac
+
+    meses = []
+    dias_estudados_ano = 0
+    minutos_ano = 0
+    questoes_ano = 0
+
+    for m in range(1, 13):
+        first_weekday, num_days = calendar.monthrange(ano_alvo, m)
+        dias_mes = []
+        dias_estudados_mes = 0
+        minutos_mes = 0
+
+        for day in range(1, num_days + 1):
+            dt = date(ano_alvo, m, day)
+            preps_map = por_dia_edital.get(dt, {})
+            preps_lista = sorted(
+                preps_map.values(),
+                key=lambda p: (p["minutos"], p["questoes"]),
+                reverse=True,
+            )
+
+            estudou = len(preps_lista) > 0
+            min_dia = sum(p["minutos"] for p in preps_lista)
+            q_dia = sum(p["questoes"] for p in preps_lista)
+            a_dia = sum(p["acertos"] for p in preps_lista)
+
+            if estudou:
+                dias_estudados_mes += 1
+                minutos_mes += min_dia
+                dias_estudados_ano += 1
+                minutos_ano += min_dia
+                questoes_ano += q_dia
+
+            preps_serializadas = [
+                {
+                    "edital_id": p["edital_id"],
+                    "nome": p["nome"],
+                    "cor_hex": p["cor_hex"],
+                    "encerrado": p["encerrado"],
+                    "minutos": p["minutos"],
+                    "horas_fmt": _fmt_horas(p["minutos"]),
+                    "questoes": p["questoes"],
+                    "acertos": p["acertos"],
+                    "disciplinas": sorted(p["disciplinas_set"]),
+                }
+                for p in preps_lista
+            ]
+
+            cores_dia = [p["cor_hex"] for p in preps_serializadas]
+
+            dias_mes.append({
+                "dia": day,
+                "data_str": dt.isoformat(),
+                "data_br": dt.strftime("%d/%m/%Y"),
+                "dia_semana_idx": dt.weekday(),
+                "is_hoje": dt == hoje,
+                "estudou": estudou,
+                "minutos_total": min_dia,
+                "horas_fmt": _fmt_horas(min_dia),
+                "questoes_total": q_dia,
+                "acertos_total": a_dia,
+                "cor_principal": cores_dia[0] if cores_dia else None,
+                "cores_dia": cores_dia,
+                "multiplas_preparacoes": len(cores_dia) > 1,
+                "preparacoes": preps_serializadas,
+            })
+
+        meses.append({
+            "mes": m,
+            "nome": MESES_NOMES[m - 1],
+            "nome_curto": MESES_CURTOS[m - 1],
+            "offset_segunda": first_weekday,
+            "dias_estudados_mes": dias_estudados_mes,
+            "horas_mes": round(minutos_mes / 60.0, 1),
+            "dias": dias_mes,
+        })
+
+    legenda_preparacoes = []
+    for ed in editais:
+        st = stats_ano_por_edital[ed.id]
+        legenda_preparacoes.append({
+            "edital_id": ed.id,
+            "nome": ed.nome,
+            "cor_hex": cor_por_edital[ed.id],
+            "encerrado": bool(ed.encerrado),
+            "dias_estudados": len(st["dias"]),
+            "horas": round(st["minutos"] / 60.0, 1),
+            "questoes": st["questoes"],
+        })
+
+    return {
+        "ano": ano_alvo,
+        "anos_disponiveis": anos_disponiveis,
+        "resumo_ano": {
+            "dias_estudados": dias_estudados_ano,
+            "horas_totais": round(minutos_ano / 60.0, 1),
+            "questoes_totais": questoes_ano,
+            "preparacoes_com_estudo": sum(1 for l in legenda_preparacoes if l["dias_estudados"] > 0),
+        },
+        "legenda_preparacoes": legenda_preparacoes,
+        "meses": meses,
+    }
