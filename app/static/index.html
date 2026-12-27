@@ -1085,21 +1085,108 @@
                                     {{ blocoAtual ? blocoAtual.disciplina.nome : 'Progresso do Ciclo' }}
                                 </h3>
 
-                                <div class="flex-1 flex items-center justify-center py-0.5">
-                                    <div
-                                        class="max-w-[195px] sm:max-w-[215px] relative w-full mx-auto flex items-center justify-center aspect-square transition-all duration-300">
-                                        <canvas id="chartCicloDonut"></canvas>
-                                        <div
-                                            class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                                            <span
-                                                class="text-[10px] text-slate-400 dark:text-[#CBD5E1] font-bold uppercase tracking-widest">Estudado</span>
-                                            <span
-                                                class="text-xl font-black text-slate-900 dark:text-[#F8FAFC] leading-tight font-mono-timer my-0.5">{{
+                                <div class="flex-1 flex flex-col items-center justify-center py-0.5">
+                                    <div class="max-w-[238px] sm:max-w-[258px] relative w-full mx-auto flex items-center justify-center aspect-square select-none">
+                                        <svg viewBox="0 0 280 280" class="w-full h-full overflow-visible" role="img" aria-label="Diagrama circular do ciclo de estudos">
+                                            <defs>
+                                                <linearGradient v-for="node in cicloOrbitalData.nodes" :key="node.gradId"
+                                                    :id="node.gradId" x1="0%" y1="0%" x2="100%" y2="100%">
+                                                    <stop offset="0%" :stop-color="node.cor.c1" />
+                                                    <stop offset="100%" :stop-color="node.cor.c2" />
+                                                </linearGradient>
+                                                <marker id="orbArrowMuted" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto">
+                                                    <path d="M 0 1 L 8 5 L 0 9 z" class="fill-slate-400/80 dark:fill-slate-400/70" />
+                                                </marker>
+                                                <marker id="orbArrowActive" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+                                                    <path d="M 0 0.8 L 9 5 L 0 9.2 z" fill="#2563eb" />
+                                                </marker>
+                                                <filter id="orbNodeShadow" x="-25%" y="-25%" width="150%" height="150%">
+                                                    <feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#0f172a" flood-opacity="0.22" />
+                                                </filter>
+                                            </defs>
+
+                                            <!-- Trilha orbital sutil -->
+                                            <circle :cx="cicloOrbitalData.cx" :cy="cicloOrbitalData.cy" :r="cicloOrbitalData.r"
+                                                fill="none" class="stroke-slate-200/70 dark:stroke-slate-700/60" stroke-width="1.5" stroke-dasharray="4 4" />
+
+                                            <!-- Setas curvas conectando as matérias em sentido horário -->
+                                            <path v-for="arc in cicloOrbitalData.arcs" :key="'arc-' + arc.idx"
+                                                :d="arc.d" fill="none"
+                                                :stroke="arc.isActiveArc ? (arc.cor || '#2563eb') : undefined"
+                                                :class="arc.isActiveArc ? '' : 'stroke-slate-400/75 dark:stroke-slate-500/80'"
+                                                :stroke-width="arc.isActiveArc ? 3.2 : 2.2"
+                                                stroke-linecap="round"
+                                                :marker-end="arc.isActiveArc ? 'url(#orbArrowActive)' : 'url(#orbArrowMuted)'" />
+
+                                            <!-- Círculo central com seta dinâmica apontando para o bloco atual -->
+                                            <g :style="{ transform: 'rotate(' + cicloOrbitalData.pointerDeg + 'deg)', transformOrigin: '140px 140px', transition: 'transform 0.5s cubic-bezier(0.34, 1.4, 0.64, 1)' }">
+                                                <polygon points="140,76 132,91 148,91" fill="#2563eb" class="dark:fill-[#22D3EE]" />
+                                            </g>
+                                            <circle cx="140" cy="140" r="52"
+                                                class="fill-slate-50 dark:fill-[#162335] stroke-slate-200 dark:stroke-[#3D5A82]" stroke-width="2" />
+
+                                            <!-- Bolas das matérias (coloridas por rendimento) -->
+                                            <g v-for="node in cicloOrbitalData.nodes" :key="'node-' + node.id"
+                                                @click="selecionarBlocoManual(node.idx)"
+                                                @mouseenter="blocoOrbitalHover = node"
+                                                @mouseleave="blocoOrbitalHover = null"
+                                                class="cursor-pointer"
+                                                style="transition: transform 0.2s ease;">
+                                                <title>#{{ node.idx + 1 }} {{ node.nome }} ({{ node.duracao }}m){{ node.taxa !== null ? ' • ' + node.taxa.toFixed(1) + '% acerto' : '' }}</title>
+                                                <!-- Halo pulsante no bloco em foco -->
+                                                <circle v-if="node.isAtual" :cx="node.x" :cy="node.y" :r="cicloOrbitalData.nodeR + 6"
+                                                    fill="none" :stroke="node.cor.solid" stroke-width="2.5" opacity="0.55">
+                                                    <animate attributeName="r" :values="(cicloOrbitalData.nodeR + 3) + ';' + (cicloOrbitalData.nodeR + 9) + ';' + (cicloOrbitalData.nodeR + 3)" dur="2s" repeatCount="indefinite" />
+                                                    <animate attributeName="opacity" values="0.75;0.15;0.75" dur="2s" repeatCount="indefinite" />
+                                                </circle>
+                                                <!-- Corpo da bola -->
+                                                <circle :cx="node.x" :cy="node.y"
+                                                    :r="node.isAtual ? cicloOrbitalData.nodeR + 2 : cicloOrbitalData.nodeR"
+                                                    :fill="'url(#' + node.gradId + ')'"
+                                                    :stroke="node.isAtual ? '#ffffff' : (node.concluido ? '#ecfdf5' : 'rgba(255,255,255,0.65)')"
+                                                    :stroke-width="node.isAtual ? 3 : 1.8"
+                                                    filter="url(#orbNodeShadow)" />
+                                                <!-- Sigla da matéria -->
+                                                <text :x="node.x" :y="node.y + (cicloOrbitalData.nodeR >= 20 ? 3.5 : 3)"
+                                                    text-anchor="middle" fill="#ffffff"
+                                                    :font-size="cicloOrbitalData.nodeR >= 24 ? 10 : (cicloOrbitalData.nodeR >= 20 ? 9 : (cicloOrbitalData.nodeR >= 16 ? 7.5 : 6.2))"
+                                                    font-weight="900" letter-spacing="0.3">
+                                                    {{ node.sigla }}
+                                                </text>
+                                                <!-- Badge de concluído -->
+                                                <g v-if="node.concluido && !node.isAtual">
+                                                    <circle :cx="node.x + (cicloOrbitalData.nodeR * 0.68)" :cy="node.y - (cicloOrbitalData.nodeR * 0.68)"
+                                                        r="6.5" fill="#10b981" stroke="#ffffff" stroke-width="1.5" />
+                                                    <text :x="node.x + (cicloOrbitalData.nodeR * 0.68)" :y="node.y - (cicloOrbitalData.nodeR * 0.68) + 3"
+                                                        text-anchor="middle" fill="#ffffff" font-size="8" font-weight="900">&#10003;</text>
+                                                </g>
+                                            </g>
+                                        </svg>
+
+                                        <!-- Info central (Tempo estudado / Meta) -->
+                                        <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                                            <span class="text-[8.5px] text-slate-400 dark:text-[#94A3B8] font-bold uppercase tracking-widest leading-none">Estudado</span>
+                                            <span class="text-sm sm:text-base font-black text-slate-900 dark:text-[#F8FAFC] leading-tight font-mono-timer my-0.5">{{
                                                 getTempoEstudadoCicloAtual() }}</span>
-                                            <span
-                                                class="text-xs text-slate-500 dark:text-[#CBD5E1] font-semibold">Meta: {{
+                                            <span class="text-[10px] text-slate-500 dark:text-[#CBD5E1] font-semibold leading-none">Meta: {{
                                                 cicloAtivo.carga_horaria_semanal }}h</span>
                                         </div>
+                                    </div>
+
+                                    <!-- Pill dinâmica ao passar o mouse na bola -->
+                                    <div class="w-full mt-1 min-h-[22px] flex items-center justify-center">
+                                        <span v-if="blocoOrbitalHover"
+                                            class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold border bg-slate-50 dark:bg-[#162335] border-slate-200 dark:border-[#3D5A82] text-slate-700 dark:text-[#F1F5F9] max-w-full truncate">
+                                            <span class="w-2 h-2 rounded-full shrink-0" :style="{ backgroundColor: blocoOrbitalHover.cor.solid }"></span>
+                                            <span class="truncate">#{{ blocoOrbitalHover.idx + 1 }} {{ blocoOrbitalHover.nome }}</span>
+                                            <span v-if="blocoOrbitalHover.taxa !== null" class="shrink-0 font-extrabold" :style="{ color: blocoOrbitalHover.cor.solid }">
+                                                {{ blocoOrbitalHover.taxa.toFixed(1) }}%
+                                            </span>
+                                            <span v-else class="shrink-0 text-slate-400 font-semibold">{{ blocoOrbitalHover.isAnki ? 'Anki' : 's/ q.' }}</span>
+                                        </span>
+                                        <span v-else class="text-[10px] text-slate-400 dark:text-[#94A3B8] font-medium">
+                                            Clique em uma matéria para focar
+                                        </span>
                                     </div>
                                 </div>
 
@@ -11710,7 +11797,7 @@
     </div>
 
     
-            <script src="/static/js/app.js?v=20261226_fix_topicos_v2"></script>
+            <script src="/static/js/app.js?v=20261227_ciclo_orbital_v1"></script>
 </body>
 
 </html>

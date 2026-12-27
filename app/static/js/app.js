@@ -4357,6 +4357,150 @@ const app = createApp({
         // ==========================================
         // 12. RENDERIZAÇÃO DE GRÁFICOS (CHART.JS)
         // ==========================================
+        const siglaDisciplinaOrbital = (nome, isAnki = false) => {
+            if (isAnki) return 'ANKI';
+            const raw = String(nome || '')
+                .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+                .toUpperCase()
+                .replace(/[^A-Z0-9\s]/g, ' ')
+                .trim();
+            if (!raw) return 'MAT';
+
+            const mapaExato = [
+                ['REFORMA TRIBUTARIA', 'RTRIB'],
+                ['LEGISLACAO TRIBUTARIA', 'LTRIB'],
+                ['DIREITO TRIBUTARIO', 'DTRIB'],
+                ['DIREITO ADMINISTRATIVO', 'DADM'],
+                ['DIREITO CONSTITUCIONAL', 'DCON'],
+                ['DIREITO CIVIL', 'DCIV'],
+                ['DIREITO PENAL', 'DPEN'],
+                ['LINGUA PORTUGUESA', 'PORT'],
+                ['PORTUGUES', 'PORT'],
+                ['CONTABILIDADE GERAL', 'CONTG'],
+                ['CONTABILIDADE PUBLICA', 'CONTP'],
+                ['CONTABILIDADE AVANCADA', 'CONTA'],
+                ['CONTABILIDADE', 'CONT'],
+                ['MICROECONOMIA', 'MICRO'],
+                ['MACROECONOMIA', 'MACRO'],
+                ['ECONOMIA', 'ECON'],
+                ['ESTATISTICA', 'ESTAT'],
+                ['MATEMATICA FINANCEIRA', 'MATF'],
+                ['RACIOCINIO LOGICO', 'RLM'],
+                ['AUDITORIA FISCAL', 'AUDF'],
+                ['AUDITORIA', 'AUD'],
+                ['FINANCAS PUBLICAS', 'FINP'],
+                ['CIENCIA DE DADOS', 'DADOS'],
+                ['INTELIGENCIA ARTIFICIAL', 'IA'],
+                ['DESENVOLVIMENTO DE SISTEMAS', 'DEV'],
+                ['INFRAESTRUTURA', 'INFRA'],
+                ['SEGURANCA DA INFORMACAO', 'SEG'],
+                ['BANCO DE DADOS', 'BD'],
+                ['TECNOLOGIA DA INFORMACAO', 'TI'],
+                ['ADMINISTRACAO FINANCEIRA', 'AFO'],
+                ['ADMINISTRACAO', 'ADM']
+            ];
+            for (const [chave, sigla] of mapaExato) {
+                if (raw.includes(chave)) return sigla;
+            }
+
+            const stop = new Set(['DE', 'DA', 'DO', 'DAS', 'DOS', 'E', 'EM', 'PARA', 'COM', 'POR', 'A', 'O']);
+            const palavras = raw.split(/\s+/).filter(p => p && !stop.has(p));
+            if (palavras.length === 0) return raw.slice(0, 4);
+            if (palavras.length === 1) return palavras[0].slice(0, 5);
+            if (palavras.length === 2) return (palavras[0].slice(0, 2) + palavras[1].slice(0, 3)).slice(0, 5);
+            return palavras.slice(0, 4).map(p => p[0]).join('');
+        };
+
+        const corRendimentoOrbital = (taxa, isAnki = false) => {
+            if (isAnki) {
+                return { c1: '#a78bfa', c2: '#7c3aed', solid: '#8b5cf6', label: 'Revisão Anki' };
+            }
+            if (taxa === null || taxa === undefined || Number.isNaN(Number(taxa))) {
+                return { c1: '#94a3b8', c2: '#475569', solid: '#64748b', label: 'Sem questões' };
+            }
+            const v = Number(taxa);
+            if (v >= 86) return { c1: '#60a5fa', c2: '#1d4ed8', solid: '#2563eb', label: 'Excelente (86%+)' };
+            if (v >= 76) return { c1: '#34d399', c2: '#047857', solid: '#10b981', label: 'Bom (76–85%)' };
+            if (v >= 65) return { c1: '#fbbf24', c2: '#b45309', solid: '#f59e0b', label: 'Atenção (65–75%)' };
+            return { c1: '#fb7185', c2: '#be123c', solid: '#f43f5e', label: 'Crítico (<65%)' };
+        };
+
+        const blocoOrbitalHover = ref(null);
+
+        const cicloOrbitalData = computed(() => {
+            const blocos = (cicloAtivo.value && Array.isArray(cicloAtivo.value.blocos)) ? cicloAtivo.value.blocos : [];
+            const n = blocos.length;
+            const cx = 140;
+            const cy = 140;
+            const r = 102;
+            const nodeR = n <= 5 ? 25 : (n <= 8 ? 21 : (n <= 12 ? 17 : 13));
+            const idxAtual = n > 0 ? ((Number(cicloAtivo.value?.bloco_atual_index) || 0) % n) : 0;
+
+            if (n === 0) {
+                return { nodes: [], arcs: [], pointerDeg: 0, nodeR, cx, cy, r };
+            }
+
+            const nodes = blocos.map((b, i) => {
+                const ang = (-Math.PI / 2) + ((2 * Math.PI * i) / n);
+                const x = cx + r * Math.cos(ang);
+                const y = cy + r * Math.sin(ang);
+                const isAnki = b.disciplina?.categoria === 'REVISAO_ANKI' || b.disciplina?.nome === 'REVISÃO ANKI';
+                const stats = !isAnki ? getEstatisticasDisciplina(b.disciplina_id) : null;
+                const taxa = (stats && stats.taxa_acerto !== null && stats.taxa_acerto !== undefined)
+                    ? Number(stats.taxa_acerto)
+                    : null;
+                const cor = corRendimentoOrbital(taxa, isAnki);
+                const nome = b.disciplina?.nome || `Bloco ${i + 1}`;
+                const sigla = siglaDisciplinaOrbital(nome, isAnki);
+                const isAtual = i === idxAtual;
+                const concluido = Boolean(b.concluido);
+
+                return {
+                    idx: i,
+                    id: b.id,
+                    x,
+                    y,
+                    angDeg: (ang * 180) / Math.PI,
+                    nome,
+                    sigla,
+                    isAnki,
+                    isAtual,
+                    concluido,
+                    duracao: b.duracao_minutos || 0,
+                    taxa,
+                    cor,
+                    gradId: `orbGrad-${i}`
+                };
+            });
+
+            const arcs = [];
+            if (n > 1) {
+                const gapStart = (nodeR + 4) / r;
+                const gapEnd = (nodeR + 8) / r;
+                for (let i = 0; i < n; i++) {
+                    const a1 = (-Math.PI / 2) + ((2 * Math.PI * i) / n) + gapStart;
+                    const a2 = (-Math.PI / 2) + ((2 * Math.PI * (i + 1)) / n) - gapEnd;
+                    if (a2 <= a1 + 0.04) continue;
+                    const x1 = cx + r * Math.cos(a1);
+                    const y1 = cy + r * Math.sin(a1);
+                    const x2 = cx + r * Math.cos(a2);
+                    const y2 = cy + r * Math.sin(a2);
+                    const largeArc = (a2 - a1) > Math.PI ? 1 : 0;
+                    const nextIdx = (i + 1) % n;
+                    const isActiveArc = nextIdx === idxAtual;
+                    arcs.push({
+                        idx: i,
+                        d: `M ${x1.toFixed(2)} ${y1.toFixed(2)} A ${r} ${r} 0 ${largeArc} 1 ${x2.toFixed(2)} ${y2.toFixed(2)}`,
+                        isActiveArc,
+                        cor: isActiveArc ? nodes[nextIdx].cor.solid : null
+                    });
+                }
+            }
+
+            const pointerDeg = (idxAtual * 360) / n;
+            return { nodes, arcs, pointerDeg, nodeR, cx, cy, r };
+        });
+
         function renderDonut() {
             nextTick(() => {
                 const ctxD = document.getElementById('chartCicloDonut');
@@ -8591,6 +8735,8 @@ const app = createApp({
             aproveitamentoUltimoMes,
             avancarBloco,
             selecionarBlocoManual,
+            cicloOrbitalData,
+            blocoOrbitalHover,
             gerarCicloNovoComEdital,
             excluirEdital,
             editaisExpandidosMap,
