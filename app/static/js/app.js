@@ -5865,6 +5865,7 @@ const app = createApp({
         const topicoEmVinculacaoTec = ref(null);
         const vinculoTecAtualModal = ref(null);
         const sugestoesTecModal = ref([]);
+        const sugestoesSelecionadasTec = ref([]);
         const resultadosArvoreTecModal = ref([]);
         const materiasTecLista = ref([]);
         const buscaArvoreTecQuery = ref('');
@@ -5991,6 +5992,7 @@ const app = createApp({
             };
             vinculoTecAtualModal.value = topico.tec_vinculo ? { ...topico.tec_vinculo } : { vinculado: false };
             sugestoesTecModal.value = [];
+            sugestoesSelecionadasTec.value = [];
             resultadosArvoreTecModal.value = [];
             buscaArvoreTecQuery.value = '';
             filtroMateriaTecId.value = '';
@@ -6129,6 +6131,101 @@ const app = createApp({
                 mostrarAlerta(`Termo '${txt}' copiado! Cole no filtro do TEC em 'Pesquisar por nome'.`, 'sucesso');
             } else {
                 mostrarAlerta(`Copie o termo: ${txt}`, 'info');
+            }
+        };
+
+        const estaSelecionadoTec = (id) => {
+            return sugestoesSelecionadasTec.value.includes(Number(id));
+        };
+
+        const toggleSelecaoSugestaoTec = (id) => {
+            const numId = Number(id);
+            const idx = sugestoesSelecionadasTec.value.indexOf(numId);
+            if (idx >= 0) {
+                sugestoesSelecionadasTec.value.splice(idx, 1);
+            } else {
+                sugestoesSelecionadasTec.value.push(numId);
+            }
+        };
+
+        const vincularSelecionadosTec = async () => {
+            if (!topicoEmVinculacaoTec.value || sugestoesSelecionadasTec.value.length === 0) return;
+            carregandoModalTec.value = true;
+            try {
+                const res = await fetch(`/api/tec/topico/${topicoEmVinculacaoTec.value.id}/vincular-multiplos`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ tec_taxonomia_ids: sugestoesSelecionadasTec.value })
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    const qtd = sugestoesSelecionadasTec.value.length;
+                    vinculoTecAtualModal.value = data;
+                    atualizarVinculoTopicoLocal(topicoEmVinculacaoTec.value.id, data);
+                    sugestoesSelecionadasTec.value = [];
+                    mostrarAlerta(`${qtd} assunto(s) vinculado(s) com sucesso! Use "Abrir Filtro no TEC" para criar o caderno.`, 'sucesso');
+                } else {
+                    mostrarAlerta(data.detail || 'Erro ao vincular assuntos selecionados.', 'erro');
+                }
+            } catch (e) {
+                mostrarAlerta('Erro de conexão ao vincular assuntos.', 'erro');
+            } finally {
+                carregandoModalTec.value = false;
+            }
+        };
+
+        const gerarUrlFiltroOrbisTec = (vinculo, topico) => {
+            const base = 'https://www.tecconcursos.com.br/questoes/filtrar';
+            if (!vinculo || !Array.isArray(vinculo.assuntos_vinculados) || vinculo.assuntos_vinculados.length === 0) {
+                return (vinculo && vinculo.url_filtro_multiplos) || base;
+            }
+            const editalIdAtivo = cicloAtivo.value?.edital_id || (editais.value && editais.value[0]?.id);
+            const editalAtivoObj = (editais.value || []).find(e => Number(e.id) === Number(editalIdAtivo));
+            const nomePreparacaoAtiva = (editalAtivoObj && editalAtivoObj.nome) || (cicloAtivo.value && cicloAtivo.value.nome) || '';
+            const payload = {
+                nome_caderno: (topico && topico.titulo) ? topico.titulo : (vinculo.nome_assunto_tec || 'Caderno ORBIS'),
+                pasta_destino: (topico && topico.disciplina_nome) ? topico.disciplina_nome : '',
+                pasta_fallback: nomePreparacaoAtiva,
+                banca: vinculo.banca_nome || 'Cebraspe',
+                assuntos: vinculo.assuntos_vinculados.map((a) => ({
+                    tec_id: a.tec_id,
+                    is_materia: Boolean(a.is_materia),
+                    nome: a.nome
+                }))
+            };
+            try {
+                const json = JSON.stringify(payload);
+                const bytes = new TextEncoder().encode(json);
+                let binary = '';
+                for (let i = 0; i < bytes.length; i++) {
+                    binary += String.fromCharCode(bytes[i]);
+                }
+                const b64 = btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+                return `${base}#orbis=${b64}`;
+            } catch (e) {
+                return vinculo.url_filtro_multiplos || base;
+            }
+        };
+
+        const removerAssuntoEspecificoTec = async (tecTaxonomiaId) => {
+            if (!topicoEmVinculacaoTec.value || !tecTaxonomiaId) return;
+            carregandoModalTec.value = true;
+            try {
+                const res = await fetch(`/api/tec/topico/${topicoEmVinculacaoTec.value.id}/vincular/${tecTaxonomiaId}`, {
+                    method: 'DELETE'
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    vinculoTecAtualModal.value = data.vinculo;
+                    atualizarVinculoTopicoLocal(topicoEmVinculacaoTec.value.id, data.vinculo);
+                    mostrarAlerta('Assunto removido do tópico.', 'sucesso');
+                } else {
+                    mostrarAlerta(data.detail || 'Erro ao remover assunto.', 'erro');
+                }
+            } catch (e) {
+                mostrarAlerta('Erro de conexão ao remover assunto.', 'erro');
+            } finally {
+                carregandoModalTec.value = false;
             }
         };
 
@@ -8953,6 +9050,12 @@ const app = createApp({
             topicoEmVinculacaoTec,
             vinculoTecAtualModal,
             sugestoesTecModal,
+            sugestoesSelecionadasTec,
+            estaSelecionadoTec,
+            toggleSelecaoSugestaoTec,
+            vincularSelecionadosTec,
+            removerAssuntoEspecificoTec,
+            gerarUrlFiltroOrbisTec,
             resultadosArvoreTecModal,
             materiasTecLista,
             buscaArvoreTecQuery,

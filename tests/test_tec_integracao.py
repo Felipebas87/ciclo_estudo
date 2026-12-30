@@ -158,3 +158,146 @@ def test_diagnostico_arvore_e_busca_fraude():
     assert len(itens) >= 1
     assert any("Fraude e Erro" in it["nome"] for it in itens)
 
+
+def test_caderno_manual_sem_vinculo_usa_nome_do_topico():
+    from app.database import SessionLocal
+    from app.models.topico import Topico
+    from app.models.tec_taxonomia import TecTaxonomia, TopicoEstudoTecDePara
+
+    with SessionLocal() as db:
+        topico = (
+            db.query(Topico)
+            .filter(Topico.id == 196)  # 1 Sistema Tributário Nacional
+            .first()
+        )
+        assert topico is not None
+        titulo_topico = topico.titulo
+        vinculo_orig = db.query(TopicoEstudoTecDePara).filter(TopicoEstudoTecDePara.topico_id == 196).first()
+        orig_backup = None
+        if vinculo_orig:
+            orig_backup = {
+                "tec_taxonomia_id": vinculo_orig.tec_taxonomia_id,
+                "tipo_vinculo": vinculo_orig.tipo_vinculo,
+                "confianca_score": vinculo_orig.confianca_score,
+                "validado": vinculo_orig.validado,
+                "caderno_id": vinculo_orig.caderno_id,
+                "url_caderno_criado": vinculo_orig.url_caderno_criado,
+                "pasta_tec_nome": vinculo_orig.pasta_tec_nome,
+            }
+            db.delete(vinculo_orig)
+            db.commit()
+
+    try:
+        # 1. Associar caderno manual a tópico sem vínculo não deve usar 'Matemática Financeira'
+        resp = client.post(
+            "/api/tec/topico/196/associar-caderno",
+            json={"caderno_url_ou_id": "112761705", "pasta_nome": "Sefaz Alagoas Auditor TI"}
+        )
+        assert resp.status_code == 200
+        dados = resp.json()
+        v = dados["vinculo"]
+        assert v["vinculado"] is True
+        assert v["tec_id"] is None
+        assert v["tec_taxonomia_id"] is None
+        assert v["nome_assunto_tec"] == titulo_topico
+        assert "Matemática Financeira" not in (v["nome_assunto_tec"] or "")
+        assert "Matemática Financeira" not in (v["caminho_completo"] or "")
+        assert v["caderno_id"] == "112761705"
+        assert v["tem_caderno_gerado"] is True
+        assert v["total_questoes"] == 0
+
+        # 2. Simula registro legado corrompido (tec_id=20 'Matemática Financeira')
+        with SessionLocal() as db:
+            mat_fin = db.query(TecTaxonomia).filter(TecTaxonomia.tec_id == 20, TecTaxonomia.is_materia == True).first()
+            assert mat_fin is not None
+            v_db = db.query(TopicoEstudoTecDePara).filter(TopicoEstudoTecDePara.topico_id == 196).first()
+            v_db.tec_taxonomia_id = mat_fin.id
+            db.commit()
+
+        resp_link = client.get("/api/tec/topico/196/link")
+        assert resp_link.status_code == 200
+        v_legado = resp_link.json()["vinculo"]
+        assert v_legado["tec_id"] is None
+        assert v_legado["nome_assunto_tec"] == titulo_topico
+        assert "Matemática Financeira" not in (v_legado["nome_assunto_tec"] or "")
+        assert v_legado["caderno_id"] == "112761705"
+
+        # 3. Remover caderno manual sem nó TEC remove o registro completamente
+        resp_del = client.delete("/api/tec/topico/196/caderno")
+        assert resp_del.status_code == 200
+        assert resp_del.json()["vinculo"]["caderno_id"] is None
+        assert resp_del.json()["vinculo"]["vinculado"] is False
+    finally:
+        with SessionLocal() as db:
+            atual = db.query(TopicoEstudoTecDePara).filter(TopicoEstudoTecDePara.topico_id == 196).first()
+            if atual:
+                db.delete(atual)
+                db.commit()
+            if orig_backup:
+                db.add(TopicoEstudoTecDePara(topico_id=196, **orig_backup))
+                db.commit()
+
+
+def test_vincular_multiplos_assuntos_tec():
+    from app.database import SessionLocal
+    from app.models.tec_taxonomia import TecTaxonomia, TopicoEstudoTecDePara
+
+    with SessionLocal() as db:
+        assuntos = (
+            db.query(TecTaxonomia)
+            .filter(TecTaxonomia.is_materia == False, TecTaxonomia.ativo == True)
+            .limit(2)
+            .all()
+        )
+        assert len(assuntos) == 2
+        id1, id2 = assuntos[0].id, assuntos[1].id
+        tec1, tec2 = assuntos[0].tec_id, assuntos[1].tec_id
+
+        vinculo_orig = db.query(TopicoEstudoTecDePara).filter(TopicoEstudoTecDePara.topico_id == 196).first()
+        orig_backup = None
+        if vinculo_orig:
+            orig_backup = {
+                "tec_taxonomia_id": vinculo_orig.tec_taxonomia_id,
+                "tipo_vinculo": vinculo_orig.tipo_vinculo,
+                "confianca_score": vinculo_orig.confianca_score,
+                "validado": vinculo_orig.validado,
+                "caderno_id": vinculo_orig.caderno_id,
+                "url_caderno_criado": vinculo_orig.url_caderno_criado,
+                "pasta_tec_nome": vinculo_orig.pasta_tec_nome,
+                "assuntos_extras_json": vinculo_orig.assuntos_extras_json,
+            }
+            db.delete(vinculo_orig)
+            db.commit()
+
+    try:
+        # 1. Vincular 2 assuntos de uma vez
+        resp = client.post(
+            "/api/tec/topico/196/vincular-multiplos",
+            json={"tec_taxonomia_ids": [id1, id2]}
+        )
+        assert resp.status_code == 200
+        v = resp.json()
+        assert v["vinculado"] is True
+        assert len(v["assuntos_vinculados"]) == 2
+        assert f"assunto_ids[]={tec1}" in v["url_filtro_multiplos"]
+        assert f"assunto_ids[]={tec2}" in v["url_filtro_multiplos"]
+
+        # 2. Remover apenas o primeiro assunto; o segundo deve permanecer como principal
+        resp_del = client.delete(f"/api/tec/topico/196/vincular/{id1}")
+        assert resp_del.status_code == 200
+        v2 = resp_del.json()["vinculo"]
+        assert len(v2["assuntos_vinculados"]) == 1
+        assert v2["assuntos_vinculados"][0]["id"] == id2
+        assert v2["tec_taxonomia_id"] == id2
+    finally:
+        with SessionLocal() as db:
+            atual = db.query(TopicoEstudoTecDePara).filter(TopicoEstudoTecDePara.topico_id == 196).first()
+            if atual:
+                db.delete(atual)
+                db.commit()
+            if orig_backup:
+                db.add(TopicoEstudoTecDePara(topico_id=196, **orig_backup))
+                db.commit()
+
+
+

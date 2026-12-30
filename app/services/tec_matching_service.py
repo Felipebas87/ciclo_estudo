@@ -799,7 +799,52 @@ def montar_dados_vinculo_topico(
         url_caderno_fallback = f"{TEC_BASE_URL}/questoes/cadernos/novo/"
 
     v = vinculo if vinculo is not None else getattr(topico, "vinculo_tec", None)
-    if not v or not v.tec_taxonomia:
+    no_vinculado = v.tec_taxonomia if v else None
+    caderno_id_v = getattr(v, "caderno_id", None) if v else None
+
+    # Protege contra registros legados onde associar_caderno_manualmente usava
+    # o primeiro nó da tabela tec_taxonomia (id_tec=20, "Matemática Financeira")
+    # como fallback obrigatório em tópicos de outras disciplinas.
+    eh_fallback_legado_mat_fin = False
+    if v and no_vinculado and caderno_id_v and v.tipo_vinculo == "MANUAL":
+        if no_vinculado.tec_id == 20 and no_vinculado.is_materia:
+            disc_nome_lower = (topico.disciplina.nome if topico.disciplina else "").lower()
+            if "financeira" not in disc_nome_lower:
+                eh_fallback_legado_mat_fin = True
+
+    if v and caderno_id_v and (not no_vinculado or eh_fallback_legado_mat_fin):
+        url_caderno_criado_efetivo = getattr(v, "url_caderno_criado", None)
+        pasta_tec_efetiva = getattr(v, "pasta_tec_nome", None)
+        url_tec_final = url_caderno_criado_efetivo or f"{TEC_BASE_URL}/questoes/cadernos/{caderno_id_v}"
+        nome_disc = topico.disciplina.nome if topico.disciplina else None
+        return {
+            "vinculado": True,
+            "topico_id": topico.id,
+            "tec_taxonomia_id": None,
+            "tec_id": None,
+            "materia_tec_id": None,
+            "is_materia": False,
+            "nome_assunto_tec": topico.titulo,
+            "caminho_completo": nome_disc or "Caderno manual do TEC Concursos",
+            "hierarquia_tec": None,
+            "tipo_vinculo": v.tipo_vinculo or "MANUAL",
+            "confianca_score": round(float(v.confianca_score or 1.0), 4),
+            "validado": True,
+            "total_questoes": 0,
+            "banca_nome": banca_tec_nome,
+            "banca_tec_id": banca_tec_id,
+            "caderno_id": caderno_id_v,
+            "url_caderno_criado": url_caderno_criado_efetivo,
+            "pasta_tec_nome": pasta_tec_efetiva,
+            "tem_caderno_gerado": True,
+            "url_tec": url_tec_final,
+            "url_materia_exercicios": url_fallback,
+            "url_assunto": url_fallback,
+            "url_caderno": url_tec_final,
+            "url_fallback_busca": url_fallback,
+        }
+
+    if not v or not no_vinculado:
         return {
             "vinculado": False,
             "topico_id": topico.id,
@@ -852,7 +897,57 @@ def montar_dados_vinculo_topico(
 
     url_assunto = payload.get("url_direta") or (f"{TEC_BASE_URL}/materias/{slug_limpo}" if slug_limpo else url_teoria_direta)
 
-    # 3. Dois comportamentos:
+    # 3. Coleta assuntos extras vinculados (multi-seleção)
+    nos_vinculados = [no]
+    extras_raw = getattr(v, "assuntos_extras_json", None)
+    if extras_raw:
+        try:
+            ids_extras = [int(x) for x in json.loads(extras_raw) if x is not None and int(x) != no.id]
+        except Exception:
+            ids_extras = []
+        if ids_extras:
+            from sqlalchemy.orm import object_session
+            sess = object_session(v) or object_session(topico)
+            if sess is not None:
+                extras_nos = sess.query(TecTaxonomia).filter(TecTaxonomia.id.in_(ids_extras)).all()
+                mapa_extras = {en.id: en for en in extras_nos}
+                for eid in ids_extras:
+                    if eid in mapa_extras:
+                        nos_vinculados.append(mapa_extras[eid])
+
+    assuntos_vinculados = []
+    params_filtro_multi = []
+    total_questoes_soma = 0
+    for nv in nos_vinculados:
+        nv_slug = (nv.slug_url or "").lstrip("/")
+        nv_mat_id = nv.materia_tec_id or (nv.tec_id if nv.is_materia else 69)
+        if not nv.is_materia:
+            nv_url_assunto = f"{TEC_BASE_URL}/aulas/materias/{nv_mat_id}/assuntos/{nv.tec_id}"
+            params_filtro_multi.append(f"assunto_ids[]={nv.tec_id}")
+        else:
+            nv_url_assunto = f"{TEC_BASE_URL}/materias/{nv_slug}" if nv_slug else url_fallback
+            params_filtro_multi.append(f"materia_ids[]={nv.tec_id}")
+        q_nv = int(nv.total_questoes or 0)
+        total_questoes_soma += q_nv
+        assuntos_vinculados.append({
+            "id": nv.id,
+            "tec_id": nv.tec_id,
+            "is_materia": bool(nv.is_materia),
+            "materia_tec_id": nv_mat_id,
+            "nome": nv.nome,
+            "caminho_completo": nv.caminho_completo,
+            "total_questoes": q_nv,
+            "url_assunto": nv_url_assunto,
+        })
+
+    if banca_tec_id:
+        params_filtro_multi.append(f"banca_ids[]={banca_tec_id}")
+    url_filtro_multiplos = (
+        f"{TEC_BASE_URL}/questoes/cadernos/novo/?{'&'.join(params_filtro_multi)}"
+        if params_filtro_multi else url_caderno_fallback
+    )
+
+    # 4. Dois comportamentos:
     # - Se o usuário inseriu/vinculou um caderno manualmente: url_tec abre o caderno (/questoes/cadernos/{caderno_id})
     # - Se NÃO houver caderno manual inserido: url_tec abre diretamente as questões da matéria com a banca filtrada
     caderno_id_efetivo = getattr(v, "caderno_id", None)
@@ -878,7 +973,7 @@ def montar_dados_vinculo_topico(
         "tipo_vinculo": v.tipo_vinculo,
         "confianca_score": round(float(v.confianca_score or 0.0), 4),
         "validado": bool(v.validado or (v.confianca_score or 0.0) >= 0.85 or v.tipo_vinculo == "MANUAL"),
-        "total_questoes": int(no.total_questoes or payload.get("total_questoes") or 0),
+        "total_questoes": total_questoes_soma if len(assuntos_vinculados) > 1 else int(no.total_questoes or payload.get("total_questoes") or 0),
         "banca_nome": banca_tec_nome,
         "banca_tec_id": banca_tec_id,
         "caderno_id": caderno_id_efetivo,
@@ -890,4 +985,6 @@ def montar_dados_vinculo_topico(
         "url_assunto": url_assunto,  # Página da matéria / aula teórica
         "url_caderno": url_tec_final,
         "url_fallback_busca": url_fallback,
+        "url_filtro_multiplos": url_filtro_multiplos,
+        "assuntos_vinculados": assuntos_vinculados,
     }

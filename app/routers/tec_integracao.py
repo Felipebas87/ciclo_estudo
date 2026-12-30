@@ -9,10 +9,12 @@ from app.models.edital import Edital
 from app.models.topico import Topico
 from app.models.configuracao_prova import ConfiguracaoPainelProva
 from app.models.tec_taxonomia import TecTaxonomia, TopicoEstudoTecDePara
+import json
 from app.schemas.tec_integracao import (
     TecNoTaxonomiaResponse,
     TecVinculoTopicoPayload,
     TecVincularManualRequest,
+    TecVincularMultiplosRequest,
     TecSincronizarRequest,
     TecAssociarCadernoRequest,
     TecConfigAutenticacaoRequest,
@@ -359,6 +361,143 @@ def vincular_topico_manualmente(
     return montar_dados_vinculo_topico(topico, vinculo)
 
 
+@router.post("/topico/{topico_id}/vincular-multiplos", response_model=TecVinculoTopicoPayload)
+def vincular_multiplos_assuntos_topico(
+    topico_id: int,
+    dados: TecVincularMultiplosRequest,
+    db: Session = Depends(get_db)
+):
+    """
+    Vincula múltiplos nós/assuntos da árvore do TEC Concursos ao mesmo tópico do edital.
+    Preserva os assuntos já vinculados (se houver) e um caderno manual já associado.
+    """
+    topico = db.query(Topico).filter(Topico.id == topico_id).first()
+    if not topico:
+        raise HTTPException(status_code=404, detail="Tópico não encontrado")
+
+    ids_limpos = []
+    vistos = set()
+    for raw_id in (dados.tec_taxonomia_ids or []):
+        tid = int(raw_id)
+        if tid not in vistos:
+            vistos.add(tid)
+            ids_limpos.append(tid)
+
+    if not ids_limpos:
+        raise HTTPException(status_code=400, detail="Selecione ao menos um assunto do TEC.")
+
+    nos_existentes = db.query(TecTaxonomia.id).filter(TecTaxonomia.id.in_(ids_limpos)).all()
+    ids_validos_set = {n[0] for n in nos_existentes}
+    ids_validos = [i for i in ids_limpos if i in ids_validos_set]
+    if not ids_validos:
+        raise HTTPException(status_code=404, detail="Nenhum nó da taxonomia TEC informado foi encontrado.")
+
+    now = datetime.now(timezone.utc)
+    vinculo = db.query(TopicoEstudoTecDePara).filter(TopicoEstudoTecDePara.topico_id == topico_id).first()
+
+    if not vinculo:
+        principal_id = ids_validos[0]
+        extras_ids = ids_validos[1:]
+        vinculo = TopicoEstudoTecDePara(
+            topico_id=topico_id,
+            tec_taxonomia_id=principal_id,
+            assuntos_extras_json=json.dumps(extras_ids) if extras_ids else None,
+            tipo_vinculo="MANUAL",
+            confianca_score=1.0,
+            validado=True,
+            updated_at=now
+        )
+        db.add(vinculo)
+    else:
+        # Se o vínculo atual era um fallback legado de Matemática Financeira (tec_id=20)
+        # em disciplina não financeira, substitui pelo primeiro novo assunto válido.
+        eh_fallback_mat_fin = False
+        if vinculo.tec_taxonomia and vinculo.tec_taxonomia.tec_id == 20 and vinculo.tec_taxonomia.is_materia:
+            disc_nome = (topico.disciplina.nome if topico.disciplina else "").lower()
+            if "financeira" not in disc_nome and vinculo.caderno_id and vinculo.tipo_vinculo == "MANUAL":
+                eh_fallback_mat_fin = True
+
+        atuais = []
+        if vinculo.tec_taxonomia_id and not eh_fallback_mat_fin:
+            atuais.append(vinculo.tec_taxonomia_id)
+        if vinculo.assuntos_extras_json:
+            try:
+                for eid in json.loads(vinculo.assuntos_extras_json):
+                    if eid and int(eid) not in atuais:
+                        atuais.append(int(eid))
+            except Exception:
+                pass
+
+        for nid in ids_validos:
+            if nid not in atuais:
+                atuais.append(nid)
+
+        vinculo.tec_taxonomia_id = atuais[0]
+        extras_finais = atuais[1:]
+        vinculo.assuntos_extras_json = json.dumps(extras_finais) if extras_finais else None
+        vinculo.tipo_vinculo = "MANUAL"
+        vinculo.confianca_score = 1.0
+        vinculo.validado = True
+        vinculo.updated_at = now
+
+    db.commit()
+    db.refresh(vinculo)
+    return montar_dados_vinculo_topico(topico, vinculo)
+
+
+@router.delete("/topico/{topico_id}/vincular/{tec_taxonomia_id}")
+def remover_assunto_especifico_topico(
+    topico_id: int,
+    tec_taxonomia_id: int,
+    db: Session = Depends(get_db)
+):
+    """Remove um único assunto vinculado de um tópico com múltiplos assuntos TEC."""
+    topico = db.query(Topico).filter(Topico.id == topico_id).first()
+    if not topico:
+        raise HTTPException(status_code=404, detail="Tópico não encontrado")
+
+    vinculo = db.query(TopicoEstudoTecDePara).filter(TopicoEstudoTecDePara.topico_id == topico_id).first()
+    if not vinculo:
+        return {"mensagem": "Nenhum vínculo encontrado.", "vinculo": montar_dados_vinculo_topico(topico, None)}
+
+    atuais = []
+    if vinculo.tec_taxonomia_id:
+        atuais.append(vinculo.tec_taxonomia_id)
+    if vinculo.assuntos_extras_json:
+        try:
+            for eid in json.loads(vinculo.assuntos_extras_json):
+                if eid and int(eid) not in atuais:
+                    atuais.append(int(eid))
+        except Exception:
+            pass
+
+    restantes = [x for x in atuais if x != tec_taxonomia_id]
+    now = datetime.now(timezone.utc)
+    if not restantes:
+        if vinculo.caderno_id:
+            vinculo.tec_taxonomia_id = None
+            vinculo.assuntos_extras_json = None
+            vinculo.updated_at = now
+            db.commit()
+            db.refresh(vinculo)
+        else:
+            db.delete(vinculo)
+            db.commit()
+            vinculo = None
+    else:
+        vinculo.tec_taxonomia_id = restantes[0]
+        extras = restantes[1:]
+        vinculo.assuntos_extras_json = json.dumps(extras) if extras else None
+        vinculo.updated_at = now
+        db.commit()
+        db.refresh(vinculo)
+
+    return {
+        "mensagem": "Assunto removido com sucesso.",
+        "vinculo": montar_dados_vinculo_topico(topico, vinculo)
+    }
+
+
 @router.delete("/topico/{topico_id}/vincular")
 def desvincular_topico(topico_id: int, db: Session = Depends(get_db)):
     """Remove o vínculo De-Para de um tópico do edital."""
@@ -595,13 +734,23 @@ def desassociar_caderno_endpoint(topico_id: int, db: Session = Depends(get_db)):
 
     vinculo = db.query(TopicoEstudoTecDePara).filter(TopicoEstudoTecDePara.topico_id == topico_id).first()
     if vinculo:
-        vinculo.caderno_id = None
-        vinculo.url_caderno_criado = None
-        vinculo.pasta_tec_nome = None
-        vinculo.data_geracao_caderno = None
-        vinculo.updated_at = datetime.now(timezone.utc)
-        db.commit()
-        db.refresh(vinculo)
+        eh_fallback_mat_fin = False
+        if vinculo.tec_taxonomia and vinculo.tec_taxonomia.tec_id == 20 and vinculo.tec_taxonomia.is_materia:
+            disc_nome = (topico.disciplina.nome if topico.disciplina else "").lower()
+            if "financeira" not in disc_nome and vinculo.tipo_vinculo == "MANUAL":
+                eh_fallback_mat_fin = True
+        if vinculo.tec_taxonomia_id is None or eh_fallback_mat_fin:
+            db.delete(vinculo)
+            db.commit()
+            vinculo = None
+        else:
+            vinculo.caderno_id = None
+            vinculo.url_caderno_criado = None
+            vinculo.pasta_tec_nome = None
+            vinculo.data_geracao_caderno = None
+            vinculo.updated_at = datetime.now(timezone.utc)
+            db.commit()
+            db.refresh(vinculo)
 
     return {
         "sucesso": True,

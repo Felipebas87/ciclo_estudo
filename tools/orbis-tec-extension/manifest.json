@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "ORBIS → TEC Concursos (Auto-Filtro)",
+  "version": "1.0.0",
+  "description": "Preenche automaticamente múltiplos assuntos, banca e nome do caderno no TEC Concursos a partir do Sistema ORBIS.",
+  "permissions": [],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.tecconcursos.com.br/questoes/*",
+        "https://tecconcursos.com.br/questoes/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

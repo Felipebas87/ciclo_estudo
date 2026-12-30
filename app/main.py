@@ -129,6 +129,7 @@ def auto_upgrade_db():
         ("topico_estudo_tec_de_para", "url_caderno_criado", "VARCHAR(300)"),
         ("topico_estudo_tec_de_para", "pasta_tec_nome", "VARCHAR(100)"),
         ("topico_estudo_tec_de_para", "data_geracao_caderno", "TIMESTAMP"),
+        ("topico_estudo_tec_de_para", "assuntos_extras_json", "TEXT"),
 
         # sessoes_estudo
         ("sessoes_estudo", "observacoes", "TEXT"),
@@ -213,6 +214,86 @@ def auto_upgrade_db():
             carregar_seed_tec_vinculos(db_session)
     except Exception as e_seed:
         print(f"[AUTO-UPGRADE] Aviso ao carregar seeds do TEC: {e_seed}")
+
+    # 5. Torna topico_estudo_tec_de_para.tec_taxonomia_id nullable (permite caderno manual sem nó TEC)
+    #    e limpa registros legados que receberam 'Matemática Financeira' (tec_id=20) por fallback.
+    try:
+        dialect = engine.dialect.name
+        if dialect == "postgresql":
+            with engine.begin() as conn:
+                conn.execute(text(
+                    "ALTER TABLE topico_estudo_tec_de_para ALTER COLUMN tec_taxonomia_id DROP NOT NULL;"
+                ))
+        elif dialect == "sqlite":
+            with engine.begin() as conn:
+                cols_info = conn.execute(text("PRAGMA table_info(topico_estudo_tec_de_para);")).fetchall()
+                col_tec = next((c for c in cols_info if c[1] == "tec_taxonomia_id"), None)
+                if col_tec and col_tec[3] == 1:  # notnull == 1
+                    conn.execute(text("PRAGMA foreign_keys=OFF;"))
+                    conn.execute(text("""
+                        CREATE TABLE topico_estudo_tec_de_para_new (
+                            id INTEGER NOT NULL PRIMARY KEY,
+                            topico_id INTEGER NOT NULL UNIQUE,
+                            tec_taxonomia_id INTEGER,
+                            tipo_vinculo VARCHAR(30) NOT NULL,
+                            confianca_score FLOAT NOT NULL,
+                            validado BOOLEAN NOT NULL,
+                            caderno_id VARCHAR(50),
+                            url_caderno_criado VARCHAR(300),
+                            pasta_tec_nome VARCHAR(100),
+                            data_geracao_caderno DATETIME,
+                            updated_at DATETIME NOT NULL,
+                            FOREIGN KEY(topico_id) REFERENCES topicos (id) ON DELETE CASCADE,
+                            FOREIGN KEY(tec_taxonomia_id) REFERENCES tec_taxonomia (id) ON DELETE CASCADE
+                        );
+                    """))
+                    conn.execute(text("""
+                        INSERT INTO topico_estudo_tec_de_para_new (
+                            id, topico_id, tec_taxonomia_id, tipo_vinculo, confianca_score,
+                            validado, caderno_id, url_caderno_criado, pasta_tec_nome,
+                            data_geracao_caderno, updated_at
+                        )
+                        SELECT
+                            id, topico_id, tec_taxonomia_id, tipo_vinculo, confianca_score,
+                            validado, caderno_id, url_caderno_criado, pasta_tec_nome,
+                            data_geracao_caderno, updated_at
+                        FROM topico_estudo_tec_de_para;
+                    """))
+                    conn.execute(text("DROP TABLE topico_estudo_tec_de_para;"))
+                    conn.execute(text("ALTER TABLE topico_estudo_tec_de_para_new RENAME TO topico_estudo_tec_de_para;"))
+                    conn.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS ix_topico_estudo_tec_de_para_topico_id ON topico_estudo_tec_de_para (topico_id);"))
+                    conn.execute(text("CREATE INDEX IF NOT EXISTS ix_topico_estudo_tec_de_para_tec_taxonomia_id ON topico_estudo_tec_de_para (tec_taxonomia_id);"))
+                    conn.execute(text("PRAGMA foreign_keys=ON;"))
+                    print("[AUTO-UPGRADE] Coluna 'tec_taxonomia_id' atualizada para NULLABLE no SQLite.")
+    except Exception as e_null:
+        print(f"[AUTO-UPGRADE] Aviso ao tornar tec_taxonomia_id nullable: {e_null}")
+
+    try:
+        from app.database import SessionLocal
+        from app.models.tec_taxonomia import TecTaxonomia, TopicoEstudoTecDePara
+        with SessionLocal() as db_session:
+            nos_mat_fin = db_session.query(TecTaxonomia.id).filter(
+                TecTaxonomia.tec_id == 20,
+                TecTaxonomia.is_materia == True
+            ).all()
+            ids_mat_fin = [n[0] for n in nos_mat_fin]
+            if ids_mat_fin:
+                suspeitos = db_session.query(TopicoEstudoTecDePara).filter(
+                    TopicoEstudoTecDePara.tec_taxonomia_id.in_(ids_mat_fin),
+                    TopicoEstudoTecDePara.caderno_id.isnot(None),
+                    TopicoEstudoTecDePara.tipo_vinculo == "MANUAL"
+                ).all()
+                corrigidos = 0
+                for v in suspeitos:
+                    disc_nome = (v.topico.disciplina.nome if v.topico and v.topico.disciplina else "").lower()
+                    if "financeira" not in disc_nome:
+                        v.tec_taxonomia_id = None
+                        corrigidos += 1
+                if corrigidos > 0:
+                    db_session.commit()
+                    print(f"[AUTO-UPGRADE] Corrigidos {corrigidos} caderno(s) manual(is) com fallback indevido de Matemática Financeira.")
+    except Exception as e_fix:
+        print(f"[AUTO-UPGRADE] Aviso ao corrigir vínculos legados de Matemática Financeira: {e_fix}")
 
 auto_upgrade_db()
 

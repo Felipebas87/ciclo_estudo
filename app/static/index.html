@@ -10346,14 +10346,17 @@
                                     <span class="px-2 py-0.5 rounded text-[10px] font-black uppercase bg-emerald-500 text-white">
                                         {{ obterLabelTipoVinculoTec(vinculoTecAtualModal) }} ({{ Math.round((vinculoTecAtualModal.confianca_score || 1) * 100) }}%)
                                     </span>
-                                    <span class="text-xs font-bold text-emerald-800 dark:text-emerald-300">
+                                    <span v-if="vinculoTecAtualModal.tec_id" class="text-xs font-bold text-emerald-800 dark:text-emerald-300">
                                         ID TEC #{{ vinculoTecAtualModal.tec_id }} • {{ vinculoTecAtualModal.total_questoes || 0 }} questões
+                                    </span>
+                                    <span v-else-if="vinculoTecAtualModal.caderno_id" class="text-xs font-bold text-emerald-800 dark:text-emerald-300">
+                                        Caderno Manual TEC #{{ vinculoTecAtualModal.caderno_id }}
                                     </span>
                                 </div>
                                 <div class="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white">
-                                    {{ vinculoTecAtualModal.nome_assunto_tec }}
+                                    {{ vinculoTecAtualModal.nome_assunto_tec || (topicoEmVinculacaoTec && topicoEmVinculacaoTec.titulo) }}
                                 </div>
-                                <div class="text-[11px] text-slate-500 dark:text-slate-400">
+                                <div v-if="vinculoTecAtualModal.caminho_completo" class="text-[11px] text-slate-500 dark:text-slate-400">
                                     {{ vinculoTecAtualModal.caminho_completo }}
                                 </div>
                             </div>
@@ -10409,8 +10412,54 @@
                                 </button>
                             </div>
 
-                            <!-- Atalho para Copiar Termo do Assunto e Banca -->
-                            <div v-if="vinculoTecAtualModal && vinculoTecAtualModal.nome_assunto_tec"
+                            <!-- Atalho para Copiar Termos dos Assuntos e Abrir Filtro Multi-Assuntos no TEC -->
+                            <div v-if="vinculoTecAtualModal && vinculoTecAtualModal.assuntos_vinculados && vinculoTecAtualModal.assuntos_vinculados.length > 0"
+                                class="p-2.5 rounded-lg bg-white/80 dark:bg-[#0E1726] border border-slate-200 dark:border-slate-800 space-y-2 text-xs">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <div class="flex items-center gap-1.5 text-slate-500 dark:text-slate-400 font-medium">
+                                        <span>Assuntos vinculados ({{ vinculoTecAtualModal.assuntos_vinculados.length }}):</span>
+                                        <span class="text-slate-400">• Banca:</span>
+                                        <strong class="text-amber-500 dark:text-amber-400">{{ (vinculoTecAtualModal && vinculoTecAtualModal.banca_nome) || 'Cebraspe' }}</strong>
+                                    </div>
+                                    <a v-if="vinculoTecAtualModal.assuntos_vinculados && vinculoTecAtualModal.assuntos_vinculados.length > 0"
+                                        :href="gerarUrlFiltroOrbisTec(vinculoTecAtualModal, topicoEmVinculacaoTec)"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-bold no-underline shadow-xs transition-all"
+                                        title="Abrir tela de novo caderno no TEC com os assuntos enviados para a extensão ORBIS → Auto-Filtro TEC">
+                                        <i class="fa-solid fa-filter text-[10px]"></i>
+                                        <span>Abrir Filtro no TEC ({{ vinculoTecAtualModal.assuntos_vinculados.length }})</span>
+                                        <i class="fa-solid fa-arrow-up-right-from-square text-[9px] opacity-80"></i>
+                                    </a>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <div v-for="ass in vinculoTecAtualModal.assuntos_vinculados" :key="'ass-vinc-' + ass.id"
+                                        class="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-blue-50 dark:bg-blue-500/15 border border-blue-200/70 dark:border-blue-500/30 text-blue-700 dark:text-blue-300 font-bold text-[11px]">
+                                        <button type="button"
+                                            @click="copiarTextoTec(ass.nome)"
+                                            class="inline-flex items-center gap-1 hover:underline cursor-pointer"
+                                            :title="'Copiar: ' + ass.nome">
+                                            <i class="fa-solid fa-copy text-[9px]"></i>
+                                            <span class="max-w-[260px] truncate">{{ ass.nome }}</span>
+                                        </button>
+                                        <a v-if="ass.url_assunto"
+                                            :href="ass.url_assunto"
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            class="text-cyan-600 dark:text-cyan-300 hover:text-cyan-500 ml-0.5"
+                                            title="Ver aula teórica deste assunto">
+                                            <i class="fa-solid fa-book-open text-[9px]"></i>
+                                        </a>
+                                        <button type="button"
+                                            @click="removerAssuntoEspecificoTec(ass.id)"
+                                            class="text-rose-500 hover:text-rose-600 ml-0.5 cursor-pointer"
+                                            title="Remover este assunto">
+                                            <i class="fa-solid fa-xmark text-[10px]"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div v-else-if="vinculoTecAtualModal && vinculoTecAtualModal.nome_assunto_tec"
                                 class="p-2.5 rounded-lg bg-white/80 dark:bg-[#0E1726] border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
                                 <div class="flex items-center gap-1.5 flex-wrap">
                                     <span class="text-slate-500 dark:text-slate-400 font-medium">Assunto no TEC:</span>
@@ -10455,20 +10504,41 @@
 
                     <!-- Sugestões Automáticas de Similaridade -->
                     <div v-if="sugestoesTecModal && sugestoesTecModal.length > 0" class="space-y-2">
-                        <div class="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-                            <i class="fa-solid fa-wand-magic-sparkles text-amber-500"></i>
-                            <span>Sugestões Recomendadas pelo Motor de Similaridade</span>
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                                <i class="fa-solid fa-wand-magic-sparkles text-amber-500"></i>
+                                <span>Sugestões Recomendadas pelo Motor de Similaridade</span>
+                            </div>
+                            <div v-if="sugestoesSelecionadasTec.length > 0" class="flex items-center gap-2">
+                                <button type="button"
+                                    @click="sugestoesSelecionadasTec = []"
+                                    class="text-[11px] font-semibold text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 cursor-pointer">
+                                    Limpar
+                                </button>
+                                <button type="button"
+                                    @click="vincularSelecionadosTec"
+                                    class="px-3 py-1 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-xs">
+                                    <i class="fa-solid fa-layer-group text-[10px]"></i>
+                                    <span>Vincular {{ sugestoesSelecionadasTec.length }} selecionado(s)</span>
+                                </button>
+                            </div>
                         </div>
                         <div class="grid grid-cols-1 gap-2 max-h-48 overflow-y-auto pr-1">
                             <div v-for="sug in sugestoesTecModal" :key="'sug-' + sug.id"
-                                class="p-3 rounded-xl bg-slate-50 hover:bg-blue-50/50 dark:bg-[#192335] dark:hover:bg-[#1F2D44] border border-slate-200 dark:border-[#28364E] flex items-center justify-between gap-3 transition-all">
-                                <div class="min-w-0 flex-1">
-                                    <div class="flex items-center gap-2">
+                                :class="estaSelecionadoTec(sug.id) ? 'border-indigo-500 bg-indigo-50/70 dark:bg-indigo-500/15' : 'border-slate-200 dark:border-[#28364E] bg-slate-50 hover:bg-blue-50/50 dark:bg-[#192335] dark:hover:bg-[#1F2D44]'"
+                                class="p-3 rounded-xl border flex items-center justify-between gap-3 transition-all">
+                                <input type="checkbox"
+                                    :checked="estaSelecionadoTec(sug.id)"
+                                    @change="toggleSelecaoSugestaoTec(sug.id)"
+                                    class="w-4 h-4 rounded accent-indigo-600 flex-shrink-0 cursor-pointer"
+                                    title="Marcar para vincular vários assuntos de uma vez">
+                                <div class="min-w-0 flex-1 cursor-pointer" @click="toggleSelecaoSugestaoTec(sug.id)">
+                                    <div class="flex items-center gap-2 flex-wrap">
                                         <span class="text-xs font-extrabold text-slate-800 dark:text-white truncate">{{ sug.nome }}</span>
-                                        <span class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-blue-500/15 text-blue-600 dark:text-blue-300">
+                                        <span class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-blue-500/15 text-blue-600 dark:text-blue-300 whitespace-nowrap">
                                             {{ Math.round((sug.confianca_score || 0) * 100) }}% match
                                         </span>
-                                        <span class="text-[10.5px] font-semibold text-slate-400">{{ sug.total_questoes }} qst</span>
+                                        <span class="text-[10.5px] font-semibold text-slate-400 whitespace-nowrap">{{ sug.total_questoes }} qst</span>
                                     </div>
                                     <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
                                         {{ sug.caminho_completo }}

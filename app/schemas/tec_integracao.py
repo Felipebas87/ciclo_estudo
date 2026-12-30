@@ -44,6 +44,8 @@ class TecVinculoTopicoPayload(BaseModel):
     url_assunto: str
     url_caderno: str
     url_fallback_busca: str
+    url_filtro_multiplos: Optional[str] = None
+    assuntos_vinculados: Optional[List[Dict[str, Any]]] = None
 
 
 class TecAssociarCadernoRequest(BaseModel):
@@ -59,6 +61,10 @@ class TecConfigAutenticacaoRequest(BaseModel):
 
 class TecVincularManualRequest(BaseModel):
     tec_taxonomia_id: int
+
+
+class TecVincularMultiplosRequest(BaseModel):
+    tec_taxonomia_ids: List[int]
 
 
 class TecSincronizarRequest(BaseModel):

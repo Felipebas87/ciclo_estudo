@@ -57,7 +57,7 @@ class TopicoEstudoTecDePara(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     topico_id = Column(Integer, ForeignKey("topicos.id", ondelete="CASCADE"), nullable=False, unique=True, index=True)
-    tec_taxonomia_id = Column(Integer, ForeignKey("tec_taxonomia.id", ondelete="CASCADE"), nullable=False, index=True)
+    tec_taxonomia_id = Column(Integer, ForeignKey("tec_taxonomia.id", ondelete="CASCADE"), nullable=True, index=True)
     tipo_vinculo = Column(String(30), nullable=False, default="AUTOMATICO_FUZZY")  # AUTOMATICO_EXATO, AUTOMATICO_FUZZY, AUTOMATICO_IA, MANUAL
     confianca_score = Column(Float, nullable=False, default=0.0)
     validado = Column(Boolean, default=False, nullable=False)
@@ -65,6 +65,7 @@ class TopicoEstudoTecDePara(Base):
     url_caderno_criado = Column(String(300), nullable=True)  # ex: "https://www.tecconcursos.com.br/questoes/cadernos/107798461"
     pasta_tec_nome = Column(String(100), nullable=True)  # ex: "Sefaz Alagoas Auditor TI"
     data_geracao_caderno = Column(DateTime, nullable=True)
+    assuntos_extras_json = Column(Text, nullable=True)  # Lista JSON de tec_taxonomia.id extras vinculados
     updated_at = Column(DateTime, default=_utcnow, onupdate=_utcnow, nullable=False)
 
     topico = relationship("Topico", back_populates="vinculo_tec")

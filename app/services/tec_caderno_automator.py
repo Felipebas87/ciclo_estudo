@@ -237,17 +237,9 @@ def associar_caderno_manualmente(
         now = _utcnow()
 
         if not vinculo:
-            tec_raiz = db.query(TecTaxonomia).first()
-            if not tec_raiz:
-                from app.services.tec_seed_service import carregar_seed_tec_taxonomia
-                carregar_seed_tec_taxonomia(db)
-                tec_raiz = db.query(TecTaxonomia).first()
-            tec_tax_id = tec_raiz.id if tec_raiz else None
-            if not tec_tax_id:
-                raise ValueError("Taxonomia do TEC não inicializada no banco de dados.")
             vinculo = TopicoEstudoTecDePara(
                 topico_id=topico_id,
-                tec_taxonomia_id=tec_tax_id,
+                tec_taxonomia_id=None,
                 tipo_vinculo="MANUAL",
                 confianca_score=1.0,
                 validado=True,
@@ -259,6 +251,13 @@ def associar_caderno_manualmente(
             )
             db.add(vinculo)
         else:
+            # Remove fallback legado incorreto ("Matemática Financeira", tec_id=20)
+            # caso a disciplina do tópico não seja Matemática Financeira.
+            if vinculo.tec_taxonomia and vinculo.tec_taxonomia.tec_id == 20 and vinculo.tec_taxonomia.is_materia:
+                disc_nome = (topico.disciplina.nome if topico.disciplina else "").lower()
+                if "financeira" not in disc_nome:
+                    vinculo.tec_taxonomia_id = None
+                    vinculo.tec_taxonomia = None
             vinculo.caderno_id = caderno_id
             vinculo.url_caderno_criado = url_caderno
             vinculo.pasta_tec_nome = pasta_nome
