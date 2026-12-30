@@ -66,6 +66,7 @@ class TopicoEstudoTecDePara(Base):
     pasta_tec_nome = Column(String(100), nullable=True)  # ex: "Sefaz Alagoas Auditor TI"
     data_geracao_caderno = Column(DateTime, nullable=True)
     assuntos_extras_json = Column(Text, nullable=True)  # Lista JSON de tec_taxonomia.id extras vinculados
+    url_teoria_custom = Column(String(500), nullable=True)  # Link personalizado da parte teórica (ex.: curso, Notion, PDF)
     updated_at = Column(DateTime, default=_utcnow, onupdate=_utcnow, nullable=False)
 
     topico = relationship("Topico", back_populates="vinculo_tec")

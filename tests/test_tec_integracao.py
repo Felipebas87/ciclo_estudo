@@ -300,4 +300,62 @@ def test_vincular_multiplos_assuntos_tec():
                 db.commit()
 
 
+def test_link_teoria_custom_e_fallback_tec():
+    from app.database import SessionLocal
+    from app.models.tec_taxonomia import TopicoEstudoTecDePara
+
+    with SessionLocal() as db:
+        vinculo_orig = db.query(TopicoEstudoTecDePara).filter(TopicoEstudoTecDePara.topico_id == 196).first()
+        orig_backup = None
+        if vinculo_orig:
+            orig_backup = {
+                "tec_taxonomia_id": vinculo_orig.tec_taxonomia_id,
+                "tipo_vinculo": vinculo_orig.tipo_vinculo,
+                "confianca_score": vinculo_orig.confianca_score,
+                "validado": vinculo_orig.validado,
+                "caderno_id": vinculo_orig.caderno_id,
+                "url_caderno_criado": vinculo_orig.url_caderno_criado,
+                "pasta_tec_nome": vinculo_orig.pasta_tec_nome,
+                "assuntos_extras_json": vinculo_orig.assuntos_extras_json,
+                "url_teoria_custom": vinculo_orig.url_teoria_custom,
+            }
+            db.delete(vinculo_orig)
+            db.commit()
+
+    try:
+        # 1. Sem teoria customizada -> fallback para o TEC Concursos
+        r0 = client.get("/api/tec/topico/196/link")
+        assert r0.status_code == 200
+        v0 = r0.json()["vinculo"]
+        assert v0["url_teoria_custom"] is None
+        assert "tecconcursos.com.br" in v0["url_assunto"]
+
+        # 2. Salvar link personalizado (adiciona https:// se faltar)
+        r1 = client.post(
+            "/api/tec/topico/196/teoria",
+            json={"url_teoria": "estrategiaconcursos.com.br/aula/contabilidade-01"}
+        )
+        assert r1.status_code == 200
+        v1 = r1.json()["vinculo"]
+        assert v1["url_teoria_custom"] == "https://estrategiaconcursos.com.br/aula/contabilidade-01"
+        assert v1["url_assunto"] == "https://estrategiaconcursos.com.br/aula/contabilidade-01"
+
+        # 3. Remover link personalizado -> volta automaticamente para o TEC
+        r2 = client.delete("/api/tec/topico/196/teoria")
+        assert r2.status_code == 200
+        v2 = r2.json()["vinculo"]
+        assert v2["url_teoria_custom"] is None
+        assert "tecconcursos.com.br" in v2["url_assunto"]
+    finally:
+        with SessionLocal() as db:
+            atual = db.query(TopicoEstudoTecDePara).filter(TopicoEstudoTecDePara.topico_id == 196).first()
+            if atual:
+                db.delete(atual)
+                db.commit()
+            if orig_backup:
+                db.add(TopicoEstudoTecDePara(topico_id=196, **orig_backup))
+                db.commit()
+
+
+
 

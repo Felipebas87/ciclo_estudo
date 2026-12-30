@@ -45,12 +45,17 @@ class TecVinculoTopicoPayload(BaseModel):
     url_caderno: str
     url_fallback_busca: str
     url_filtro_multiplos: Optional[str] = None
+    url_teoria_custom: Optional[str] = None
     assuntos_vinculados: Optional[List[Dict[str, Any]]] = None
 
 
 class TecAssociarCadernoRequest(BaseModel):
     caderno_url_ou_id: str
     pasta_nome: Optional[str] = None
+
+
+class TecAssociarTeoriaRequest(BaseModel):
+    url_teoria: str
 
 
 class TecConfigAutenticacaoRequest(BaseModel):

@@ -130,6 +130,7 @@ def auto_upgrade_db():
         ("topico_estudo_tec_de_para", "pasta_tec_nome", "VARCHAR(100)"),
         ("topico_estudo_tec_de_para", "data_geracao_caderno", "TIMESTAMP"),
         ("topico_estudo_tec_de_para", "assuntos_extras_json", "TEXT"),
+        ("topico_estudo_tec_de_para", "url_teoria_custom", "VARCHAR(500)"),
 
         # sessoes_estudo
         ("sessoes_estudo", "observacoes", "TEXT"),

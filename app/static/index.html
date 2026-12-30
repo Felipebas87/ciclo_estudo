@@ -10374,10 +10374,12 @@
                                 <a :href="vinculoTecAtualModal.url_assunto"
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    class="px-3 py-2 rounded-xl bg-slate-700/60 hover:bg-slate-700 text-cyan-300 hover:text-white border border-cyan-500/30 text-xs font-bold flex items-center gap-1.5 no-underline"
-                                    title="Ver aula teórica do assunto no TEC Concursos">
+                                    :class="vinculoTecAtualModal.url_teoria_custom ? 'bg-violet-600 hover:bg-violet-500 text-white border-violet-500/40' : 'bg-slate-700/60 hover:bg-slate-700 text-cyan-300 hover:text-white border-cyan-500/30'"
+                                    class="px-3 py-2 rounded-xl border text-xs font-bold flex items-center gap-1.5 no-underline transition-all"
+                                    :title="vinculoTecAtualModal.url_teoria_custom ? ('Abrir teoria personalizada: ' + vinculoTecAtualModal.url_teoria_custom) : 'Ver aula teórica / busca no TEC Concursos'">
                                     <i class="fa-solid fa-book-open text-[11px]"></i>
                                     <span>Ver Teoria</span>
+                                    <i v-if="vinculoTecAtualModal.url_teoria_custom" class="fa-solid fa-arrow-up-right-from-square text-[9px] opacity-80"></i>
                                 </a>
                                 <button type="button"
                                     @click="removerVinculoManualTec"
@@ -10498,6 +10500,46 @@
                             <div class="text-[11px] text-slate-500 dark:text-slate-400">
                                 💡 <strong>Sem caderno vinculado:</strong> o botão abre direto a matéria no TEC com a banca filtrada.<br>
                                 <strong>Com caderno inserido:</strong> abre o caderno personalizado do TEC.
+                            </div>
+
+                            <!-- Link Personalizado de Teoria (Opcional) -->
+                            <div class="pt-2.5 border-t border-slate-200 dark:border-slate-800 space-y-2">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <div class="flex items-center gap-2">
+                                        <i class="fa-solid fa-book-open text-violet-500 text-xs"></i>
+                                        <span class="text-xs font-extrabold text-slate-800 dark:text-white">Link de Teoria:</span>
+                                        <span v-if="vinculoTecAtualModal && vinculoTecAtualModal.url_teoria_custom"
+                                            class="px-2 py-0.5 rounded text-[10px] font-bold bg-violet-500/15 text-violet-700 dark:text-violet-300">
+                                            Personalizado
+                                        </span>
+                                        <span v-else
+                                            class="px-2 py-0.5 rounded text-[10px] font-medium bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+                                            Padrão: Busca / Teoria do TEC
+                                        </span>
+                                    </div>
+                                    <button v-if="vinculoTecAtualModal && vinculoTecAtualModal.url_teoria_custom"
+                                        type="button"
+                                        @click="removerLinkTeoriaCustom"
+                                        class="text-[11px] text-rose-500 hover:text-rose-600 dark:text-rose-400 hover:underline font-semibold flex items-center gap-1 cursor-pointer"
+                                        title="Remover link personalizado e voltar a buscar no TEC">
+                                        <i class="fa-solid fa-xmark"></i>
+                                        <span>Remover (Voltar ao TEC)</span>
+                                    </button>
+                                </div>
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <input type="text"
+                                        v-model="inputTeoriaCustom"
+                                        placeholder="Cole o link da teoria (ex: Estratégia, Gran, Notion, PDF, YouTube)"
+                                        class="flex-1 min-w-[260px] px-3 py-2 rounded-xl bg-white dark:bg-[#0B111E] border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-xs outline-none focus:border-violet-500"
+                                        @keyup.enter="salvarLinkTeoriaCustom">
+                                    <button type="button"
+                                        @click="salvarLinkTeoriaCustom"
+                                        :disabled="!inputTeoriaCustom || !inputTeoriaCustom.trim() || salvandoTeoriaCustom"
+                                        class="px-3.5 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-xs transition-all">
+                                        <i class="fa-solid" :class="salvandoTeoriaCustom ? 'fa-spinner fa-spin' : 'fa-floppy-disk text-[10px]'"></i>
+                                        <span>{{ salvandoTeoriaCustom ? 'Salvando...' : 'Salvar Teoria' }}</span>
+                                    </button>
+                                </div>
                             </div>
                         </div>
                     </div>

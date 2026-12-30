@@ -5875,6 +5875,8 @@ const app = createApp({
         const autenticandoTec = ref(false);
         const inputCadernoManual = ref('');
         const salvandoCadernoManual = ref(false);
+        const inputTeoriaCustom = ref('');
+        const salvandoTeoriaCustom = ref(false);
 
         const limparNumeracaoTituloFront = (titulo) => {
             if (!titulo) return '';
@@ -5997,6 +5999,7 @@ const app = createApp({
             buscaArvoreTecQuery.value = '';
             filtroMateriaTecId.value = '';
             inputCadernoManual.value = '';
+            inputTeoriaCustom.value = (topico.tec_vinculo && topico.tec_vinculo.url_teoria_custom) || '';
             modalVinculoTecAberto.value = true;
             carregandoModalTec.value = true;
 
@@ -6009,6 +6012,7 @@ const app = createApp({
                 if (resLink && resLink.ok) {
                     const data = await resLink.json();
                     vinculoTecAtualModal.value = data.vinculo || { vinculado: false };
+                    inputTeoriaCustom.value = (data.vinculo && data.vinculo.url_teoria_custom) || '';
                     sugestoesTecModal.value = data.sugestoes || [];
                     if (data.topico && data.topico.disciplina_nome && !topicoEmVinculacaoTec.value.disciplina_nome) {
                         topicoEmVinculacaoTec.value.disciplina_nome = data.topico.disciplina_nome;
@@ -6121,6 +6125,57 @@ const app = createApp({
                 mostrarAlerta('Erro ao associar caderno: ' + e.message, 'erro');
             } finally {
                 salvandoCadernoManual.value = false;
+            }
+        };
+
+        const salvarLinkTeoriaCustom = async () => {
+            if (!topicoEmVinculacaoTec.value || !inputTeoriaCustom.value.trim()) {
+                mostrarAlerta('Informe a URL da parte teórica.', 'alerta');
+                return;
+            }
+            salvandoTeoriaCustom.value = true;
+            try {
+                const res = await fetch(`/api/tec/topico/${topicoEmVinculacaoTec.value.id}/teoria`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ url_teoria: inputTeoriaCustom.value.trim() })
+                });
+                const data = await res.json();
+                if (res.ok && data.sucesso) {
+                    vinculoTecAtualModal.value = data.vinculo;
+                    inputTeoriaCustom.value = data.url_teoria_custom || inputTeoriaCustom.value.trim();
+                    atualizarVinculoTopicoLocal(topicoEmVinculacaoTec.value.id, data.vinculo);
+                    mostrarAlerta('Link de teoria vinculado com sucesso!', 'sucesso');
+                } else {
+                    mostrarAlerta(data.detail || 'Erro ao salvar link de teoria.', 'erro');
+                }
+            } catch (e) {
+                mostrarAlerta('Erro ao salvar link de teoria: ' + e.message, 'erro');
+            } finally {
+                salvandoTeoriaCustom.value = false;
+            }
+        };
+
+        const removerLinkTeoriaCustom = async () => {
+            if (!topicoEmVinculacaoTec.value) return;
+            salvandoTeoriaCustom.value = true;
+            try {
+                const res = await fetch(`/api/tec/topico/${topicoEmVinculacaoTec.value.id}/teoria`, {
+                    method: 'DELETE'
+                });
+                const data = await res.json();
+                if (res.ok && data.sucesso) {
+                    vinculoTecAtualModal.value = data.vinculo;
+                    inputTeoriaCustom.value = '';
+                    atualizarVinculoTopicoLocal(topicoEmVinculacaoTec.value.id, data.vinculo);
+                    mostrarAlerta('Link personalizado removido. Voltando a usar o TEC Concursos.', 'sucesso');
+                } else {
+                    mostrarAlerta(data.detail || 'Erro ao remover link de teoria.', 'erro');
+                }
+            } catch (e) {
+                mostrarAlerta('Erro ao remover link de teoria: ' + e.message, 'erro');
+            } finally {
+                salvandoTeoriaCustom.value = false;
             }
         };
 
@@ -9070,6 +9125,10 @@ const app = createApp({
             autenticandoTec,
             inputCadernoManual,
             salvandoCadernoManual,
+            inputTeoriaCustom,
+            salvandoTeoriaCustom,
+            salvarLinkTeoriaCustom,
+            removerLinkTeoriaCustom,
             associarCadernoManualTec,
             desvincularCadernoManualTec,
             copiarTextoTec,

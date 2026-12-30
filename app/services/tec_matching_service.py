@@ -801,6 +801,9 @@ def montar_dados_vinculo_topico(
     v = vinculo if vinculo is not None else getattr(topico, "vinculo_tec", None)
     no_vinculado = v.tec_taxonomia if v else None
     caderno_id_v = getattr(v, "caderno_id", None) if v else None
+    url_teoria_custom_v = getattr(v, "url_teoria_custom", None) if v else None
+    if url_teoria_custom_v:
+        url_teoria_custom_v = url_teoria_custom_v.strip() or None
 
     # Protege contra registros legados onde associar_caderno_manualmente usava
     # o primeiro nó da tabela tec_taxonomia (id_tec=20, "Matemática Financeira")
@@ -812,10 +815,14 @@ def montar_dados_vinculo_topico(
             if "financeira" not in disc_nome_lower:
                 eh_fallback_legado_mat_fin = True
 
-    if v and caderno_id_v and (not no_vinculado or eh_fallback_legado_mat_fin):
+    if v and (caderno_id_v or url_teoria_custom_v) and (not no_vinculado or eh_fallback_legado_mat_fin):
         url_caderno_criado_efetivo = getattr(v, "url_caderno_criado", None)
         pasta_tec_efetiva = getattr(v, "pasta_tec_nome", None)
-        url_tec_final = url_caderno_criado_efetivo or f"{TEC_BASE_URL}/questoes/cadernos/{caderno_id_v}"
+        tem_caderno_v = bool(caderno_id_v)
+        url_tec_final = (
+            (url_caderno_criado_efetivo or f"{TEC_BASE_URL}/questoes/cadernos/{caderno_id_v}")
+            if tem_caderno_v else url_fallback
+        )
         nome_disc = topico.disciplina.nome if topico.disciplina else None
         return {
             "vinculado": True,
@@ -825,7 +832,7 @@ def montar_dados_vinculo_topico(
             "materia_tec_id": None,
             "is_materia": False,
             "nome_assunto_tec": topico.titulo,
-            "caminho_completo": nome_disc or "Caderno manual do TEC Concursos",
+            "caminho_completo": nome_disc or ("Caderno manual do TEC Concursos" if tem_caderno_v else "Teoria personalizada"),
             "hierarquia_tec": None,
             "tipo_vinculo": v.tipo_vinculo or "MANUAL",
             "confianca_score": round(float(v.confianca_score or 1.0), 4),
@@ -836,12 +843,13 @@ def montar_dados_vinculo_topico(
             "caderno_id": caderno_id_v,
             "url_caderno_criado": url_caderno_criado_efetivo,
             "pasta_tec_nome": pasta_tec_efetiva,
-            "tem_caderno_gerado": True,
+            "tem_caderno_gerado": tem_caderno_v,
             "url_tec": url_tec_final,
             "url_materia_exercicios": url_fallback,
-            "url_assunto": url_fallback,
+            "url_assunto": url_teoria_custom_v or url_fallback,
             "url_caderno": url_tec_final,
             "url_fallback_busca": url_fallback,
+            "url_teoria_custom": url_teoria_custom_v,
         }
 
     if not v or not no_vinculado:
@@ -869,6 +877,7 @@ def montar_dados_vinculo_topico(
             "url_assunto": url_fallback,
             "url_caderno": url_fallback,
             "url_fallback_busca": url_fallback,
+            "url_teoria_custom": None,
         }
 
     no: TecTaxonomia = v.tec_taxonomia
@@ -895,7 +904,8 @@ def montar_dados_vinculo_topico(
         url_materia_exercicios = f"{TEC_BASE_URL}/materias/{slug_limpo}" if slug_limpo else url_fallback
         url_teoria_direta = url_materia_exercicios
 
-    url_assunto = payload.get("url_direta") or (f"{TEC_BASE_URL}/materias/{slug_limpo}" if slug_limpo else url_teoria_direta)
+    url_assunto_tec = payload.get("url_direta") or (f"{TEC_BASE_URL}/materias/{slug_limpo}" if slug_limpo else url_teoria_direta)
+    url_assunto = url_teoria_custom_v or url_assunto_tec
 
     # 3. Coleta assuntos extras vinculados (multi-seleção)
     nos_vinculados = [no]
@@ -986,5 +996,6 @@ def montar_dados_vinculo_topico(
         "url_caderno": url_tec_final,
         "url_fallback_busca": url_fallback,
         "url_filtro_multiplos": url_filtro_multiplos,
+        "url_teoria_custom": url_teoria_custom_v,
         "assuntos_vinculados": assuntos_vinculados,
     }

@@ -17,6 +17,7 @@ from app.schemas.tec_integracao import (
     TecVincularMultiplosRequest,
     TecSincronizarRequest,
     TecAssociarCadernoRequest,
+    TecAssociarTeoriaRequest,
     TecConfigAutenticacaoRequest,
 )
 from app.services.tec_scraper_service import sincronizar_taxonomia_tec, TEC_BASE_URL
@@ -756,4 +757,78 @@ def desassociar_caderno_endpoint(topico_id: int, db: Session = Depends(get_db)):
         "sucesso": True,
         "mensagem": "Caderno manual removido com sucesso. O tópico voltará a abrir o link de questões da matéria no TEC.",
         "vinculo": montar_dados_vinculo_topico(topico, vinculo)
+    }
+
+
+@router.post("/topico/{topico_id}/teoria")
+def salvar_link_teoria_topico(
+    topico_id: int,
+    req: TecAssociarTeoriaRequest,
+    db: Session = Depends(get_db)
+):
+    """
+    Vincula um link externo personalizado para a parte teórica do tópico
+    (ex.: aula em PDF, curso, Notion, YouTube). Se não configurado, o botão
+    'Ver Teoria' usa o link de teoria/busca do TEC Concursos.
+    """
+    topico = db.query(Topico).filter(Topico.id == topico_id).first()
+    if not topico:
+        raise HTTPException(status_code=404, detail="Tópico não encontrado")
+
+    url = (req.url_teoria or "").strip()
+    if not url:
+        raise HTTPException(status_code=400, detail="Informe a URL da teoria.")
+    if not (url.startswith("http://") or url.startswith("https://")):
+        url = f"https://{url}"
+
+    now = datetime.now(timezone.utc)
+    vinculo = db.query(TopicoEstudoTecDePara).filter(TopicoEstudoTecDePara.topico_id == topico_id).first()
+    if not vinculo:
+        vinculo = TopicoEstudoTecDePara(
+            topico_id=topico_id,
+            tec_taxonomia_id=None,
+            tipo_vinculo="MANUAL",
+            confianca_score=1.0,
+            validado=True,
+            url_teoria_custom=url,
+            updated_at=now,
+        )
+        db.add(vinculo)
+    else:
+        vinculo.url_teoria_custom = url
+        vinculo.updated_at = now
+
+    db.commit()
+    db.refresh(vinculo)
+    return {
+        "sucesso": True,
+        "url_teoria_custom": url,
+        "mensagem": "Link de teoria vinculado com sucesso!",
+        "vinculo": montar_dados_vinculo_topico(topico, vinculo),
+    }
+
+
+@router.delete("/topico/{topico_id}/teoria")
+def remover_link_teoria_topico(topico_id: int, db: Session = Depends(get_db)):
+    """Remove o link personalizado de teoria, voltando o botão 'Ver Teoria' para o TEC."""
+    topico = db.query(Topico).filter(Topico.id == topico_id).first()
+    if not topico:
+        raise HTTPException(status_code=404, detail="Tópico não encontrado")
+
+    vinculo = db.query(TopicoEstudoTecDePara).filter(TopicoEstudoTecDePara.topico_id == topico_id).first()
+    if vinculo:
+        if vinculo.tec_taxonomia_id is None and not vinculo.caderno_id:
+            db.delete(vinculo)
+            db.commit()
+            vinculo = None
+        else:
+            vinculo.url_teoria_custom = None
+            vinculo.updated_at = datetime.now(timezone.utc)
+            db.commit()
+            db.refresh(vinculo)
+
+    return {
+        "sucesso": True,
+        "mensagem": "Link personalizado removido. O botão Ver Teoria voltará a usar o TEC Concursos.",
+        "vinculo": montar_dados_vinculo_topico(topico, vinculo),
     }
