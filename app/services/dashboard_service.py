@@ -1,5 +1,6 @@
 from typing import List, Dict, Any
 from datetime import date, timedelta
+from app.config import hoje_br
 from collections import defaultdict
 from sqlalchemy.orm import Session, selectinload, joinedload
 from sqlalchemy import func
@@ -97,7 +98,7 @@ def get_matriz_semanal(db: Session, edital_id: int) -> Dict[str, Any]:
     }
 
 def get_calendario_estudos(db: Session, edital_id: int, dias: int = 30) -> Dict[str, Any]:
-    hoje = date.today()
+    hoje = hoje_br()
     # Usaremos 30 dias para trás e 15 dias para frente
     data_inicio = hoje - timedelta(days=30)
     data_fim = hoje + timedelta(days=15)
@@ -537,7 +538,7 @@ def get_edital_verticalizado(db: Session, edital_id: int) -> Dict[str, Any]:
 
 def get_calendario_anual_preparacoes(db: Session, ano: int = None) -> Dict[str, Any]:
     import calendar
-    hoje = date.today()
+    hoje = hoje_br()
 
     PALETA_PREPARACOES = [
         "#2563eb", "#10b981", "#8b5cf6", "#f59e0b", "#ec4899",

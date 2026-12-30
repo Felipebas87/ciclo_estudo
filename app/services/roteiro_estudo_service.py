@@ -1,6 +1,7 @@
 import json
 import math
 from datetime import date, datetime, timedelta
+from app.config import hoje_br
 from collections import defaultdict
 from typing import Dict, Any, List, Optional, Tuple
 from sqlalchemy.orm import Session, selectinload, joinedload
@@ -158,7 +159,7 @@ def calcular_roteiro_estudo(
       - Calcula % de cobertura do edital até a prova, probabilidade/cobertura dos tópicos Mais Cobrados e P1,
         e projeção do total de questões resolvidas mantendo o ritmo.
     """
-    hoje = hoje_ref or date.today()
+    hoje = hoje_ref or hoje_br()
     config = _garantir_config(db)
     prefs = _carregar_preferencias_roteiro(config)
 

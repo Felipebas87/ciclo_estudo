@@ -3,6 +3,7 @@ from datetime import date
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session, selectinload, joinedload
 from app.database import get_db
+from app.config import hoje_br
 from app.models.sessao import SessaoEstudo
 from app.models.ciclo import CicloEstudos, BlocoCiclo
 from app.models.disciplina import Disciplina
@@ -93,7 +94,7 @@ def registrar_sessao(dados: SessaoEstudoCreate, db: Session = Depends(get_db)):
         ciclo_id=ciclo_id_val,
         bloco_ciclo_id=bloco_id_final,
         topico_id=dados.topico_id,
-        data=dados.data or date.today(),
+        data=dados.data or hoje_br(),
         tempo_estudado_minutos=dados.tempo_estudado_minutos,
         qtd_questoes_total=total_q,
         qtd_acertos=acertos,
@@ -169,7 +170,7 @@ def editar_sessao(sessao_id: int, dados: SessaoEstudoCreate, db: Session = Depen
     topico_anterior_id = sessao.topico_id
     sessao.disciplina_id = dados.disciplina_id
     sessao.topico_id = dados.topico_id
-    sessao.data = dados.data or date.today()
+    sessao.data = dados.data or hoje_br()
     sessao.tempo_estudado_minutos = dados.tempo_estudado_minutos
     sessao.qtd_questoes_total = total_q
     sessao.qtd_acertos = acertos

@@ -2,6 +2,7 @@ import json
 import math
 import httpx
 from datetime import date, datetime, timedelta
+from app.config import hoje_br
 from collections import defaultdict
 from typing import Dict, Any, List, Optional
 from sqlalchemy.orm import Session, selectinload
@@ -83,7 +84,7 @@ def calcular_mapa_aprovacao(db: Session, edital_id: Optional[int] = None) -> Dic
     config = _garantir_config(db)
     edital = _obter_edital_ativo(db, edital_id)
 
-    hoje = date.today()
+    hoje = hoje_br()
     data_prova_str = config.data_prova or "2026-11-29"
     try:
         data_prova_dt = datetime.strptime(data_prova_str, "%Y-%m-%d").date()
@@ -755,10 +756,10 @@ def _calcular_evolucao_temporal_estimativa(
     fator_penalidade_efetivo: float = 0.0
 ) -> List[Dict[str, Any]]:
     if not todas_sessoes:
-        hoje_str = date.today().strftime("%d/%m")
+        hoje_str = hoje_br().strftime("%d/%m")
         return [{
             "periodo": f"Atual ({hoje_str})",
-            "data_iso": date.today().isoformat(),
+            "data_iso": hoje_br().isoformat(),
             "nota_estimada_perc": nota_estimada_atual,
             "ic_min_perc": round(max(0.0, nota_estimada_atual - incerteza_atual), 1),
             "ic_max_perc": round(min(100.0, nota_estimada_atual + incerteza_atual), 1),

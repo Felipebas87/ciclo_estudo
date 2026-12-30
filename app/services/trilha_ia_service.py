@@ -4,6 +4,7 @@ import json
 import asyncio
 import httpx
 from datetime import datetime, timezone
+from app.config import hoje_br
 from typing import List, Dict, Any, Optional, Tuple
 from sqlalchemy.orm import Session
 
@@ -1113,7 +1114,7 @@ async def analisar_e_gerar_trilha_edital(
         try:
             from datetime import date
             dt_p = date.fromisoformat(data_prova)
-            dias_restantes = (dt_p - date.today()).days
+            dias_restantes = (dt_p - hoje_br()).days
         except Exception:
             dias_restantes = None
 

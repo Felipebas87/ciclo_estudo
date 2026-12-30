@@ -5,6 +5,7 @@ import asyncio
 import random
 import httpx
 from datetime import datetime, date, timezone
+from app.config import hoje_br
 from typing import Optional, List, Dict, Any
 from fastapi import APIRouter, Depends, Query, HTTPException, Body
 from sqlalchemy.orm import Session
@@ -227,7 +228,7 @@ def calcular_dados_estudo(db: Session) -> Dict[str, Any]:
         db.commit()
         db.refresh(config)
 
-    hoje = date.today()
+    hoje = hoje_br()
     dias_restantes = 40
     data_prova_str = config.data_prova or "2026-11-29"
     try:

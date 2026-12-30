@@ -1,5 +1,6 @@
 import math
 from datetime import date, datetime, timedelta
+from app.config import hoje_br
 from collections import defaultdict
 from typing import Dict, Any, List, Optional, Tuple
 from sqlalchemy.orm import Session, selectinload, joinedload
@@ -168,7 +169,7 @@ def diagnosticar_fila_revisoes_anki(
     calcula a retenção pela curva de esquecimento de Ebbinghaus e constrói a sequência ordenada de
     próximas revisões para o Anki e para a esteira do Ciclo de Estudos.
     """
-    hoje = hoje_ref or date.today()
+    hoje = hoje_ref or hoje_br()
 
     # 1. Localiza Ciclo ativo e Edital
     ciclo_q = db.query(CicloEstudos).options(selectinload(CicloEstudos.blocos).joinedload(BlocoCiclo.disciplina))

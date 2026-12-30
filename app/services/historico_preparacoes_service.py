@@ -1,6 +1,7 @@
 import unicodedata
 from collections import defaultdict
 from datetime import date, timedelta
+from app.config import hoje_br
 from typing import Any, Dict, List, Optional
 
 from sqlalchemy.orm import Session, selectinload
@@ -44,7 +45,7 @@ def _calcular_streaks(datas_estudo: List[date], hoje: Optional[date] = None) -> 
         return {"streak_atual": 0, "maior_streak": 0}
 
     datas_unicas = sorted(set(datas_estudo))
-    hoje_ref = hoje or date.today()
+    hoje_ref = hoje or hoje_br()
 
     maior_streak = 1
     run = 1

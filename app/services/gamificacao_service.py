@@ -1,5 +1,6 @@
 import json
 from datetime import date, datetime, timedelta
+from app.config import hoje_br
 from collections import defaultdict
 from typing import Dict, Any, List, Optional, Set
 
@@ -124,7 +125,7 @@ def resgatar_desafio_diario_xp(
     edital_id: Optional[int] = None,
 ) -> Dict[str, Any]:
     ed_id = _resolver_edital_ativo_id(db, edital_id)
-    hoje_str = (hoje_ref or date.today()).isoformat()
+    hoje_str = (hoje_ref or hoje_br()).isoformat()
     config = _garantir_config(db)
     estado = _carregar_estado_gamificacao(config, ed_id)
     if estado.get("desafio_diario_resgatado_data") != hoje_str:
@@ -143,7 +144,7 @@ def calcular_gamificacao_aluno(
     Calcula todas as medalhas, patentes (ranks), XP, sequência de dias, desafio diário
     e identifica medalhas recém-conquistadas para abrir o modal de celebração com fogos e confetes.
     """
-    hoje = hoje_ref or date.today()
+    hoje = hoje_ref or hoje_br()
     config = _garantir_config(db)
 
     # Preferência de horas/missões por dia do Roteiro
